@@ -52,7 +52,11 @@ namespace RbiSeason.App
         public void Box(float x, float y, float w, float h, uint c) { Rect(x, y, w, 1, c); Rect(x, y + h - 1, w, 1, c); Rect(x, y + 1, 1, h - 2, c); Rect(x + w - 1, y + 1, 1, h - 2, c); }
         public void Panel(float x, float y, float w, float h) { Rect(x, y, w, h, Ink.Panel); Box(x, y, w, h, Ink.Line); }
         public void Panel(float x, float y, float w, float h, string title) { Panel(x, y, w, h); Rect(x + 1, y + 1, w - 2, 13, Ink.Bar); Text(title, x + 7, y + 4, Ink.Gold); }
-        public void Text(string s, float x, float y, uint c) { Text(s, x, y, c, 1); }
+        public void Text(string s, float x, float y, uint c) {
+#if TEST
+            if (picked) { picked = false; App.TestRow = s; }
+#endif
+            Text(s, x, y, c, 1); }
         public void Text(string s, float x, float y, uint c, float k)
         {
             if (s == null) return;
@@ -69,9 +73,16 @@ namespace RbiSeason.App
         public bool Clicked(float x, float y, float w, float h) { return input.Click && Over(x, y, w, h); }
 
         /// <summary>One selectable line: follows the mouse, draws its highlight, and reports a click.</summary>
+#if TEST
+        bool picked;
+#endif
         public bool Row(int i, ref int sel, float x, float y, float w, float h)
         {
-            if (input.MouseMoved && Over(x, y, w, h)) sel = i; if (sel == i) { Rect(x, y, w, h, Ink.Sel); Rect(x, y, 2, h, Ink.Gold); } else if ((i & 1) == 1) Rect(x, y, w, h, Ink.Stripe);
+            if (input.MouseMoved && Over(x, y, w, h)) sel = i; 
+#if TEST
+            if (sel == i) picked = true;
+#endif
+            if (sel == i) { Rect(x, y, w, h, Ink.Sel); Rect(x, y, 2, h, Ink.Gold); } else if ((i & 1) == 1) Rect(x, y, w, h, Ink.Stripe);
             if (Clicked(x, y, w, h)) { sel = i; return true; } return false;
         }
         public bool Row(int i, ref int sel, float x, float y, float w) { return Row(i, ref sel, x, y, w, 11); }

@@ -38,11 +38,28 @@ namespace RbiSeason.App
         public Model Done() { return new Model(this); }
     }
 
+    /// <summary>Lamps that hang close together (material 52): middle, the way they look, how many.</summary>
+    sealed class Lamps
+    {
+        public Vec At, Way; public double Many; const double Near = 11;
+        public static List<Lamps> Of(Shape s)
+        {
+            List<Lamps> all = null; for (int i = 0; i + 35 < s.N; i += 36)
+            {
+                if (s.V[i + 11] != 52) continue; Vec p = new Vec(), n = new Vec(s.V[i + 3], s.V[i + 4], s.V[i + 5]); for (int k = 0; k < 3; k++) p = p + new Vec(s.V[i + k * 12], s.V[i + k * 12 + 1], s.V[i + k * 12 + 2]) * (1 / 3.0); if (all == null) all = new List<Lamps>();
+                Lamps to = null; for (int k = all.Count - 1; k >= 0 && to == null; k--) if ((all[k].At * (1 / all[k].Many) - p).Length < Near) to = all[k]; if (to == null) all.Add(to = new Lamps()); to.At = to.At + p; to.Way = to.Way + n; to.Many++;
+            }
+            if (all != null) foreach (Lamps b in all) { b.At = b.At * (1 / b.Many); b.Way = b.Way.Length < 1e-3f ? new Vec(0, 0, -1) : b.Way.Unit; b.Many /= 8; } return all;
+        }
+    }
+
     /// <summary>A fixed mesh on the graphics card.</summary>
     sealed class Model
     {
         public readonly Gl.Mesh Mesh = new Gl.Mesh(3, 3, 2, 4); public int Many;       // Many: number of instances, 0 = drawn once
-        public Model(Shape s) { Mesh.Upload(s.V, s.N, false); }
+        public Model(Shape s) { Mesh.Upload(s.V, s.N, false); Banks = Lamps.Of(s); }
+        /// <summary>The banks of lamps in this model, null: none. They shine at night.</summary>
+        public readonly List<Lamps> Banks;
         /// <summary>Draw the model at many places at once (spectators, seats). 12 floats each: x y z scale, r g b phase (0..1), r2 g2 b2 yaw (degrees; for spectators Crowd.Pack). The colour of the model's vertices with
         /// material 60 is replaced by r g b, with 61 by r2 g2 b2; phase makes each one move in its own time.</summary>
         public Model At(float[] places) { Mesh.Instances(4, places, 4, 4, 4); Many = places.Length / 12; return this; }
@@ -132,23 +149,32 @@ namespace RbiSeason.App
         /// <summary>Everything a material may use. Colours inside are linear light; use lin() for colours given as on the screen.</summary>
         const string Head = @"in vec3 wp,wn,wc; in vec2 wuv; flat in float wm; in float wb; out vec4 o;
 uniform vec3 eye,look0,sun,sunC,skyC,groundC; uniform float parallel,time,cheer,shell,aoOn; uniform mat4 lightM; uniform vec2 aoPx; uniform vec4 face;
-uniform float boxFade; uniform sampler2DShadow shadowT; uniform sampler2D aoT,noiseT,parkA,parkB,boardT,faceT,wearT,crowdT;
+uniform float boxFade,night; uniform sampler2DShadow shadowT; uniform sampler2D aoT,noiseT,parkA,parkB,boardT,faceT,wearT,crowdT;
 struct Surf { vec3 p,n,v; vec2 uv; vec3 c; float rough,spec,wrap,glow,occ,sheen,bone; };
 // p place, n normal, v direction to the eye, c colour (linear), rough 0..1, spec strength of the highlight, wrap softness of the shadow side, glow own light, occ extra occlusion, sheen soft edge light of cloth
 float cover=1.;       // how much of what is behind it a surface hides; only for things drawn as Item.Net
 vec3 lin(vec3 c){ return pow(max(c,vec3(0)),vec3(2.2)); }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float nz(vec2 p){ return texture(noiseT,p).r; }
+// night: 1 in a night game, 0 by day and in a dome. The sky of a night game: nearly black overhead, the glow of the town at the horizon, thin clouds lit from below, a few stars; r1, r2: height of two ridges of hills.
+vec3 nightSky(vec3 d,float cloudy,float r1,float r2){ float h=max(d.y,0.); vec3 c=mix(lin(vec3(.200,.205,.300)),lin(vec3(.075,.095,.190)),smoothstep(0.,.30,h)); c=mix(c,lin(vec3(.030,.040,.100)),smoothstep(.25,.9,h));
+ vec2 q=d.xz/(h+.16)*.055+vec2(time*.0006,.2); float f=texture(noiseT,q).b*.62+texture(noiseT,q*2.7+.3).b*.26+texture(noiseT,q*7.).g*.12,cl=smoothstep(.72-.40*cloudy,1.,f)*smoothstep(.015,.10,h); c=mix(c,lin(vec3(.215,.215,.290)),cl*.7);
+ vec2 g=vec2(atan(d.x,d.z)*38.,d.y*42.),i=floor(g),e=vec2(hash(i+1.7),hash(i+9.2))*.7+.15; float w=max(max(fwidth(d.x),fwidth(d.y))*42.,.02),k=hash(i+4.4); if(w<.4) c+=vec3(.75,.82,1.)*smoothstep(w*1.6,0.,length(fract(g)-e))*step(.80,k)*(k-.74)*1.6*(1.-cl)*smoothstep(.05,.25,h);
+ float s=fwidth(d.y)+.0006; c=mix(c,lin(vec3(.105,.120,.180)),smoothstep(s,-s,d.y-r1)); return mix(c,lin(vec3(.060,.080,.110)),smoothstep(s,-s,d.y-r2)); }
+// A window (id) of a house beyond the park: every third one has light in it at night. a: how much of this spot is glass.
+void lamplit(inout Surf s,vec2 id,float a){ if(night<.5) return; float h=hash(id+2.3); vec3 c=h>.90?lin(vec3(.80,.86,.95)):lin(vec3(1.,.80,.47)); if(h>.66){ s.c=mix(s.c,c*(.45+.5*hash(id+7.1)),a); s.glow=max(s.glow,a); } else s.c=mix(s.c,s.c*.35,a); }
+// How much of the floodlights reaches a place: the field all of it, the stands less, the town next to nothing.
+float flood(vec3 p,int m){ if(night<.5) return 1.; float r=length(p.xz-vec2(0.,110.)),k=mix(1.,.50,smoothstep(205.,330.,r))*mix(1.,.05,smoothstep(330.,540.,r)); k*=mix(1.,.45,smoothstep(45.,110.,p.y)); if(m==41||m==66||m==76||m==77||m==81||m==82||m==97||m==106||m==107) k*=.35; return k; }
 vec3 bump(vec3 n,vec3 p,float h,float k){ vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-k*g); }
 ";
         const string Light = @"
 float shade0(vec3 p,vec3 n){ vec4 q=lightM*vec4(p+n*.05,1); vec3 s=q.xyz*.5+.5; if(s.z>=1.||any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1)))) return 1.; vec2 t=1./vec2(textureSize(shadowT,0)); float a=0.;
  for(int i=0;i<16;i++){ float r=sqrt((float(i)+.5)/16.)*2.6,w=float(i)*2.39996; a+=texture(shadowT,vec3(s.xy+vec2(cos(w),sin(w))*r*t,s.z-.0006)); } a/=16.; if(boxFade>.5){ vec2 q0=abs(s.xy*2.-1.); a=mix(a,1.,smoothstep(.78,1.,max(q0.x,q0.y))); } return a; }
 void plain(int m,inout Surf s){ if(m==1){ s.rough=.35; s.spec=.35; } else if(m==2){ s.glow=1.; } else if(m==3){ s.rough=.3; s.spec=.8; } else if(m==4){ s.glow=.35; s.rough=.9; s.spec=.02; s.wrap=.6; } }
-vec3 lit(Surf s){ float d=dot(s.n,sun),k=clamp((d+s.wrap)/(1.+s.wrap),0.,1.); float sh=d>-s.wrap?shade0(s.p,s.n):0.; float ao=aoOn>.5?texture(aoT,gl_FragCoord.xy*aoPx).r:1.; float occ=ao*s.occ;
- vec3 amb=mix(groundC,skyC,s.n.y*.5+.5)*occ; vec3 c=s.c*(sunC*k*sh*mix(1.,occ,.35)+amb); vec3 h=normalize(sun+s.v); float e=mix(220.,6.,sqrt(s.rough)); c+=sunC*sh*s.spec*pow(max(dot(s.n,h),0.),e)*step(0.,d); float f=pow(1.-max(dot(s.n,s.v),0.),4.); c+=skyC*f*occ*(s.spec*.5+s.sheen*s.c*2.); return mix(c,s.c,s.glow); }
+vec3 lit(Surf s,float fl){ vec3 sunC=sunC*fl,skyC=skyC*mix(.06,1.,fl),groundC=groundC*mix(.06,1.,fl); float d=dot(s.n,sun),k=clamp((d+s.wrap)/(1.+s.wrap),0.,1.); float sh=d>-s.wrap?shade0(s.p,s.n):0.; float ao=aoOn>.5?texture(aoT,gl_FragCoord.xy*aoPx).r:1.; float occ=ao*s.occ;
+ vec3 amb=mix(groundC,skyC,s.n.y*.5+.5)*occ; vec3 c=s.c*(sunC*k*sh*mix(1.,occ,.35)+amb); if(night>.5){ vec3 l2=normalize(vec3(-sun.x*2.,sun.y*.55,sun.z)); c+=s.c*sunC*.38*max(dot(s.n,l2),0.)*occ; } vec3 h=normalize(sun+s.v); float e=mix(220.,6.,sqrt(s.rough)); c+=sunC*sh*s.spec*pow(max(dot(s.n,h),0.),e)*step(0.,d); float f=pow(1.-max(dot(s.n,s.v),0.),4.); c+=skyC*f*occ*(s.spec*.5+s.sheen*s.c*2.); return mix(c,s.c,s.glow); }
 void main(){ Surf s; s.p=wp; s.n=normalize(wn); s.v=parallel>.5?-look0:normalize(eye-wp); if(dot(s.n,s.v)<0.&&int(wm+.5)!=50) s.n=-s.n; s.uv=wuv; s.c=lin(wc); s.rough=.8; s.spec=.05; s.wrap=.12; s.glow=0.; s.occ=1.; s.sheen=0.; s.bone=wb; int m=int(wm+.5);
- if(m>=20&&m<40) playerSurf(m,s); else if(m>=40&&m<80) parkSurf(m,s); else if(m>=80) kitSurf(m,s); else plain(m,s); vec3 c=lit(s); if(m>=40&&m!=96&&park[6].w>0.) c=mix(c,lin(park[6].rgb),1.-exp(-max(length(wp-vec3(0,0,110))-330.,0.)*park[6].w)); c=mix(c,1.-exp(-(c-.75)*4.)*.25,step(.75,c)); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),cover); }";
+ if(m>=20&&m<40) playerSurf(m,s); else if(m>=40&&m<80) parkSurf(m,s); else if(m>=80) kitSurf(m,s); else plain(m,s); vec3 c=lit(s,flood(s.p,m)); if(m>=40&&m!=96&&park[6].w>0.&&!(night>.5&&m==52)) c=mix(c,night>.5?lin(vec3(.115,.125,.190)):lin(park[6].rgb),1.-exp(-max(length(wp-vec3(0,0,110))-330.,0.)*park[6].w)); c=mix(c,1.-exp(-(c-.75)*4.)*.25,step(.75,c)); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),cover); }";
 
         // Occlusion from the depth picture. Works in world space, so it is the same size in every view.
         const string AoFs = @"in vec2 q; out vec4 o; uniform sampler2D depthT; uniform mat4 vp,inv; uniform float radius,power; uniform int taps;
@@ -201,7 +227,7 @@ void main(){ if(any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))) discard; 
         {
             Lens l = s.Lens; Vec sn = s.Sun.Unit; float[] a = Rgb(s.SunRgb, s.SunLevel), b = Rgb(s.SkyRgb, s.SkyLevel), c = Rgb(s.GroundRgb, s.SkyLevel * .75f); Vec lk = l.Look.Unit;
             g.Use().Set("vp", vp).Set("lightM", light).Set("eye", l.Eye.X, l.Eye.Y, l.Eye.Z).Set("look0", lk.X, lk.Y, lk.Z).Set("parallel", l.Parallel ? 1f : 0f).Set("sun", sn.X, sn.Y, sn.Z).Set("sunC", a[0], a[1], a[2]).Set("skyC", b[0], b[1], b[2]).Set("groundC", c[0], c[1], c[2])
-                .Set("time", Time).Set4("park", Park ?? noPark).Set("boxFade", Park != null ? 1f : 0f).Set("cheer", s.Cheer).Set("shell", 0f).Set("aoOn", ao ? 1f : 0f).Set("aoPx", 1f / w, 1f / h).Set("shadowT", 1).Set("aoT", 2).Set("noiseT", 3); for (int i = 4; i < Tex.Length; i++) g.Set(TexName[i], i);
+                .Set("time", Time).Set4("park", Park ?? noPark).Set("boxFade", Park != null ? 1f : 0f).Set("cheer", s.Cheer).Set("night", ParkModel.Floodlit ? 1f : 0f).Set("shell", 0f).Set("aoOn", ao ? 1f : 0f).Set("aoPx", 1f / w, 1f / h).Set("shadowT", 1).Set("aoT", 2).Set("noiseT", 3); for (int i = 4; i < Tex.Length; i++) g.Set(TexName[i], i);
         }
 
         /// <summary>Draws one picture and lays it into the window.</summary>
@@ -222,10 +248,19 @@ void main(){ if(any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))) discard; 
             bool any = false; foreach (Item i in s.Items) any |= i.Model.Many > 0; if (any) { Common(many, s, vp, light, aoi > 0, w, h); many.Set4("crowd", s.Crowd); foreach (Item i in s.Items) if (i.Model.Many > 0) i.Model.Mesh.DrawMany(i.Model.Many); }
             any = false; foreach (Item i in s.Items) any |= i.Shells > 0; if (any) { still.Use(); foreach (Item i in s.Items) for (int k = 1; k <= i.Shells; k++) { still.Set("world", i.World).Set("shellH", i.ShellHeight * k / i.Shells).Set("shell", k / (float)i.Shells); i.Model.Mesh.Draw(); } }
             any = false; foreach (Item i in s.Items) any |= i.Net; if (any) { Common(still, s, vp, light, false, w, h); Gl.glEnable(Gl.BLEND); Gl.glBlendFunc(Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA); Gl.glDepthMask(0); foreach (Item i in s.Items) if (i.Net) { still.Set("world", i.World).Set("shellH", 0f).Set("shell", 0f); i.Model.Mesh.Draw(); } Gl.glDepthMask(1); Gl.glDisable(Gl.BLEND); }
-            Puffs(s, vp, aoi > 0 ? t.Pre.DepthTex : 0, w, h); Gl.glDisable(Gl.DEPTH_TEST); t.Pic.Resolve();
+            int own = s.Puffs.Count; if (ParkModel.Floodlit && !s.Small) Glare(s); Puffs(s, vp, aoi > 0 ? t.Pre.DepthTex : 0, w, h); s.Puffs.RemoveRange(own, s.Puffs.Count - own); Gl.glDisable(Gl.DEPTH_TEST); t.Pic.Resolve();
             app.BindOut(winW, winH); Gl.glEnable(Gl.BLEND); Gl.glBlendFunc(Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA); Gl.UseTex(0, t.Pic.Tex); float[] f = Raw(s.FrameRgb); showS.Use().Set("pic", 0).Set("at", (float)Math.Round(s.X) * 2 / winW - 1, 1 - (float)Math.Round(s.Y) * 2 / winH, fullW * 2f / winW, -fullH * 2f / winH).Set("size", (float)fullW, (float)fullH).Set("round0", s.Round).Set("frame", s.Frame).Set("alpha", s.Alpha).Set("rim", f[0], f[1], f[2]); full.Draw(); Gl.glDisable(Gl.BLEND);
         }
         static float[] Raw(int c) { return new float[] { (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f }; }
+
+        /// <summary>At night: a soft shine in front of every bank of lamps that looks towards the camera.</summary>
+        static void Glare(Shot s)
+        {
+            foreach (Item i in s.Items) if (i.Model.Banks != null) foreach (Lamps b in i.Model.Banks)
+                    {
+                        Vec to = s.Lens.Parallel ? -s.Lens.Look.Unit : (s.Lens.Eye - b.At).Unit; double k = Vec.Dot(b.Way, to); if (k < .12) continue; double big = 3 + 1.9 * Math.Sqrt(b.Many); for (int j = 0; j < 2; j++) { Puff q = new Puff(); q.At = b.At + to * 5; q.Size = (float)(j == 0 ? big : big * 2.6); q.A = (float)((j == 0 ? .30 : .09) * Math.Min(1, k * 1.5)); q.R = .93f; q.G = .96f; q.B = 1; q.Add = 1; s.Puffs.Add(q); }
+                    }
+        }
 
         void Puffs(Shot s, float[] vp, int depthTex, int w, int h)
         {

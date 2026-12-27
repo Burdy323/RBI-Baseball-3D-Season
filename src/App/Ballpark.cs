@@ -19,6 +19,8 @@ namespace RbiSeason.App
     {
         /// <summary>The running game is played in Fenway Park (FenwayPark.cs): then the measures below, asked by crowd, dust and players, are Fenway's, and Add draws that park. Set by Modern before every frame and picture.</summary>
         public static bool Fen; Ballpark other;
+        /// <summary>The running game is played under the lights. Set by Modern before every frame and picture.</summary>
+        public static bool AtNight;
         /// <summary>The model of the park in which the running game is played, made with the kit (ParkModel.cs); null: the cartridge's own park or Fenway. Set by Modern before every frame and picture.</summary>
         public static ParkModel Now;
 
@@ -379,7 +381,7 @@ void parkSurf(int m,inout Surf s){
  else if(m==48){ float t=s.uv.x/1.75,w=fwidth(t),q=abs(fract(t)-.5),gap=smoothstep(.44-w,.47+w*.5,q)*smoothstep(1.2,.3,w); s.c*=mix(mix(1.05,.42,gap),.93,smoothstep(.3,1.2,w)); s.wrap=.2; }
 
  else if(m==51||m==61&&s.bone>=4.5){ vec3 q=s.p*.09+s.bone; float a=texture(noiseT,q.xy+q.z*.3).g,b=texture(noiseT,q.zx*1.7+q.y*.4).r,k=texture(noiseT,q.xz*.4+q.y*.2).b; s.c*=.52+.62*a+.34*b; s.c=mix(s.c,s.c*vec3(1.25,1.12,.7),smoothstep(.45,.7,k)*.6); s.n=normalize(s.n+vec3(a-.5,b-.35,k-.5)*.9); s.wrap=.45; s.sheen=.2; }
- else if(m==52){ s.glow=.55; s.c*=.97; }
+ else if(m==52){ s.glow=night>.5?1.:.55; s.c*=night>.5?1.3:.97; }
  else if(m==53){ s.wrap=.6; s.sheen=.3; }
  else if(m==54){ vec4 t=texture(boardT,s.uv); vec3 c=lin(t.rgb); if(t.a<.95){ float w=sin((s.uv.x*1.7+s.uv.y*.6)*9.-time*6.); c*=.72+.42*smoothstep(-.4,.9,w); } vec2 q=s.uv*vec2(384.,183.),w=fwidth(q),a=fract(q)-.5; float dot0=smoothstep(.62,.30,length(a)),near0=smoothstep(.55,.16,max(w.x,w.y)); c=mix(c*1.02,c*1.35*dot0,near0*.75)+vec3(.0035,.004,.006); s.c=c; s.glow=1.; }
  else if(m==55){ s.c*=.85+.25*texture(noiseT,s.p.xy*.03+s.p.z*.02).g; }
@@ -389,6 +391,7 @@ void parkSurf(int m,inout Surf s){
  else if(m==62){ float k=hash(vec2(pkWho(s.bone),7.7)),glee=wc.r; s.c=k<.62?lin(vec3(.95,.72,.56)):k<.82?lin(vec3(.80,.56,.40)):lin(vec3(.47,.31,.22)); s.wrap=.4; s.sheen=.15;
   if(s.uv.x>.5&&s.uv.x<2.7){ vec2 f=vec2((s.uv.x-1.5708)*sin(s.uv.y),s.uv.y-1.93); float w=max(fwidth(f.x),fwidth(f.y)),near0=smoothstep(.42,.12,w); w=max(w,.02); float mouth=smoothstep(w,-w,length(f/vec2(.26,.07+.20*glee))-1.)*smoothstep(0.,.3,glee+.15),eye=smoothstep(w,-w,length((vec2(abs(f.x)-.30,f.y+.46))/vec2(.085,.12))*.1-.1); s.c=mix(s.c,lin(vec3(.36,.10,.08)),mouth*near0); s.c=mix(s.c,lin(vec3(.10,.07,.06)),eye*near0); } }
  else if(m==63){ s.c*=.6+.9*hash(vec2(pkWho(s.bone),1.3)); s.wrap=.3; }
+ else if(m==70&&night>.5){ vec3 d=normalize(s.p-eye); float az=atan(d.x,d.z); s.c=nightSky(d,.5,.030+.030*texture(noiseT,vec2(az*.16,.31)).b+.008*texture(noiseT,vec2(az*.9,.7)).b,.014+.026*texture(noiseT,vec2(az*.23+.4,.77)).b+.004*texture(noiseT,vec2(az*2.3,.2)).g); s.glow=1.; }
  else if(m==70){ vec3 d=normalize(s.p-eye); float h=max(d.y,0.),az=atan(d.x,d.z); vec3 c=mix(lin(vec3(.80,.90,.97)),lin(vec3(.36,.63,.92)),smoothstep(0.,.42,h)); c=mix(c,lin(vec3(.20,.45,.82)),smoothstep(.35,1.,h)); vec2 q=d.xz/(h+.16)*.055+vec2(time*.0006,.2); float f=texture(noiseT,q).b*.62+texture(noiseT,q*2.7+.3).b*.26+texture(noiseT,q*7.).g*.12,cl=smoothstep(.50,.70,f)*smoothstep(.015,.10,h); float sh=texture(noiseT,q+vec2(.010,.016)).b*.62+texture(noiseT,(q+vec2(.010,.016))*2.7+.3).b*.26+.06; vec3 cc=mix(lin(vec3(.99,.985,.97)),lin(vec3(.78,.84,.92)),smoothstep(-.02,.10,sh-f+.06)); c=mix(c,cc,cl*.92);
   float r1=.030+.030*texture(noiseT,vec2(az*.16,.31)).b+.008*texture(noiseT,vec2(az*.9,.7)).b,r2=.014+.026*texture(noiseT,vec2(az*.23+.4,.77)).b+.004*texture(noiseT,vec2(az*2.3,.2)).g,w=fwidth(d.y)+.0006; c=mix(c,lin(vec3(.55,.70,.80)),smoothstep(w,-w,d.y-r1)); c=mix(c,lin(vec3(.38,.57,.50)),smoothstep(w,-w,d.y-r2)); s.c=c; s.glow=1.; }
 }

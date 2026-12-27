@@ -98,7 +98,7 @@ namespace RbiSeason.Game
             Exact = ready != null; Lg = lg; UserTeam = userTeam; int n = lg.Players.Count;
             Bat = new BatLine[n]; Pit = new PitLine[n]; PostBat = new BatLine[n]; PostPit = new PitLine[n]; LastStart = new int[n]; LastPitched = new int[n]; Fatigue = new int[n];
             for (int i = 0; i < n; i++) { Bat[i] = new BatLine(); Pit[i] = new PitLine(); PostBat[i] = new BatLine(); PostPit[i] = new PitLine(); LastStart[i] = LastPitched[i] = -99; }
-            for (int i = 0; i < 26; i++) { Rec[i] = new Record(); Plan[i] = !Exact ? AutoPlan(i) : i < ready.Length ? ready[i].Clone() : null; }
+            for (int i = 0; i < 26; i++) { Rec[i] = new Record(); if (i >= lg.Teams.Count) continue; Plan[i] = !Exact ? AutoPlan(i) : i < ready.Length ? ready[i].Clone() : null; }
             Results = new BoxScore[lg.Schedule.Count]; DayOf = new int[lg.Schedule.Count]; Opening = lg.Schedule[0].Date;
             for (int i = 0; i < DayOf.Length; i++) DayOf[i] = (lg.Schedule[i].Date - Opening).Days;
             LastRegularDay = DayOf[DayOf.Length - 1];
@@ -127,6 +127,7 @@ namespace RbiSeason.Game
         /// <summary>Best available nine for a team, ordered sensibly. Looks at all positions together, so nobody is stranded at one he cannot play.</summary>
         public Lineup BestLineup(int team, bool vsLefty, bool dh)
         {
+            if (Lg.Custom != null) return Custom.Order(Lg, team, dh);
             int full = dh ? 511 : 255; double[] best = new double[512]; List<int[]> steps = new List<int[]>(); List<Player> men = new List<Player>(); foreach (Player p in Lg.Teams[team].Roster) if (!p.IsPitcher) men.Add(p);
             for (int i = 1; i < 512; i++) best[i] = -1e9;
             foreach (Player p in men)
@@ -195,6 +196,7 @@ namespace RbiSeason.Game
         public Lineup LineupFor(int team, bool vsLefty, bool dh, bool big)
         {
             if (Managed(team)) return Repair(team, Plan[team].Lineups[(dh ? 0 : 2) + (vsLefty ? 1 : 0)], vsLefty, dh);
+            if (Lg.Custom != null) return BestLineup(team, vsLefty, dh);
             if (big) return Exact ? Plan[team].Lineups[(dh ? 0 : 2) + (vsLefty ? 1 : 0)] : BestLineup(team, vsLefty, dh);      // the computer's plan is that very lineup
             // Computer clubs rest and platoon people in proportion to how often they really played.
             Dictionary<Pos, int> who = new Dictionary<Pos, int>(); HashSet<int> used = new HashSet<int>();
@@ -249,7 +251,7 @@ namespace RbiSeason.Game
         /// <summary>Who starts for a club on a given day.</summary>
         public int Starter(int team, int day)
         {
-            ClubPlan c = Plan[team];
+            ClubPlan c = Plan[team]; if (Lg.Custom != null) return Lg.Teams[team].Roster[12].Index;
             if (Managed(team))
             {
                 if (TodaysStarter >= 0 && day == Today && team == UserTeam) return TodaysStarter;
@@ -313,12 +315,13 @@ namespace RbiSeason.Game
         public int[] Bench(int team, Lineup nine, int size)
         {
             List<Player> c = new List<Player>(); foreach (Player p in Lg.Teams[team].Roster) if (!p.IsPitcher && !nine.Has(p.Index)) c.Add(p);
-            c.Sort(delegate(Player a, Player b) { return Tie((Value(b) + Regular(b)).CompareTo(Value(a) + Regular(a)), a, b); });
+            if (Lg.Custom == null) c.Sort(delegate(Player a, Player b) { return Tie((Value(b) + Regular(b)).CompareTo(Value(a) + Regular(a)), a, b); });
             int[] r = new int[Math.Min(size, c.Count)]; for (int i = 0; i < r.Length; i++) r[i] = c[i].Index; return r;
         }
         /// <summary>Three rested relievers for a cartridge game: the closer, a setup man and somebody who can go long.</summary>
         public int[] DressPen(int team, int starter, int day)
         {
+            if (Lg.Custom != null) { List<int> l = new List<int>(); foreach (Player p in Lg.Teams[team].Roster) if (p.IsPitcher && p.Index != starter) l.Add(p.Index); return l.ToArray(); }
             List<int> all = Pen(team, starter, day); int help = Helper(team, starter, day); all.Remove(help); List<int> ok = all.FindAll(delegate(int p) { return !Tired(p, day); }); if (ok.Count < 3) foreach (int p in all) if (!ok.Contains(p)) ok.Add(p);
             List<int> r = new List<int>(); int closer = Plan[team].Bullpen[0]; if (ok.Contains(closer)) { r.Add(closer); ok.Remove(closer); }
             if (!Managed(team)) ok.Sort(delegate(int a, int b) { return Tie(ReliefRank(P(b)).CompareTo(ReliefRank(P(a))), P(a), P(b)); });

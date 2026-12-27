@@ -16,7 +16,7 @@ namespace RbiSeason.App
     sealed class Online : IDisposable
     {
         /// <summary>To be raised whenever the console core, the game or the simulation gives other results than before: only equal programs can play live.</summary>
-        public const string Version = "2";
+        public const string Version = "3";
 #if TEST
         public static readonly int Port = int.Parse(Environment.GetEnvironmentVariable("RBI_PORT") ?? "19860");
 #else
@@ -181,14 +181,16 @@ namespace RbiSeason.App
         // ------------------------------------------------------------------ the table: one live game is agreed on
         Season desk; Meet dressedFor; uint dressedAt; int dressedIn; Season dressedOf; CartSetup dressed; Matchup dressedGame;
         /// <summary>The clubs that one chooses from at the table.</summary>
-        public Season Clubs { get { if (Table != null && Table.League) return A.Season; int y = Table == null ? 1987 : Table.Year; if (desk == null || desk.Lg.Year != y) { desk = new Season(A.OpenLeague(y), 0); desk.LiveStats = false; } return desk; } }
+        public Season Clubs { get { if (Table != null && Table.League) return A.Season; int y = Table == null || Lacking ? 1987 : Table.Year; if (desk == null || desk.Lg.Key != y) { desk = new Season(A.OpenLeague(y), 0); desk.LiveStats = false; } return desk; } }
+        /// <summary>The host plays with the teams of a custom cartridge that this PC does not have, or with other names in its text file.</summary>
+        public bool Lacking { get { return Table != null && !Table.League && Table.Year != 1986 && Table.Year != 1987 && (A.Custom == null || A.Custom.Id != Table.Year || A.Custom.Problem != ""); } }
         public int MySide { get { return Table.Host ? Table.HostSide : 1 - Table.HostSide; } }
         public string HisName { get { Member m = Room == null || Table == null || Table.Other < 0 ? null : Room.Find(Table.Other); return m == null || m.Name == "" ? "YOUR FRIEND" : m.Name; } }
         /// <summary>The game at the table with both sides' men as they will be dressed. While the other one has no club yet, somebody stands in for him.</summary>
         public CartSetup Dressed(out Matchup m)
         {
             Season s = Clubs; if (dressed != null && dressedFor == Table && dressedAt == Table.Stamp && dressedIn == Round && dressedOf == s) { m = dressedGame; return dressed; }
-            int mine = Table.Mine.Club, his = Table.His == null || Table.His.Club < 0 || Table.His.Club == mine ? (mine + 1) % 26 : Table.His.Club; m = null; if (Table.League) m = Game(s, Table.Kind, Table.A, Table.B);
+            int all = s.Lg.Teams.Count, mine = Math.Max(0, Table.Mine.Club) % all, his = Table.His == null || Table.His.Club < 0 || Table.His.Club >= all || Table.His.Club == mine ? (mine + 1) % all : Table.His.Club; m = null; if (Table.League) m = Game(s, Table.Kind, Table.A, Table.B);
             if (m == null) { m = new Matchup(); m.Home = MySide == 1 ? mine : his; m.Away = MySide == 1 ? his : mine; m.DH = Table.DH; } Staff he = Table.His; CartSetup c = Dressing.Dress(s, m, MySide == 0 ? Table.Mine : he, MySide == 1 ? Table.Mine : he);
             dressedFor = Table; dressedAt = Table.Stamp; dressedIn = Round; dressedOf = s; dressedGame = m; return dressed = c;
         }
@@ -200,9 +202,9 @@ namespace RbiSeason.App
             LiveSetup s; if (from != null) { try { s = LiveSetup.FromBytes(from.Setup, LeagueOf); } catch (InvalidDataException) { return null; } s.Resume = from.Shot; s.ResumeFrame = from.Frame; s.HostSide = from.Side; }
             else
             {
-                Matchup m; CartSetup c = Dressed(out m); dressed = null; Season q = Clubs; if (m.Away == m.Home) return null; c.Mercy = Table.Mercy; c.Season = Table.League; c.Difficulty = Table.League ? q.Difficulty : A.Cfg.Int("difficulty", 1) & 3; c.Smart = Table.League ? League.Smart : A.Cfg.Bool("brain", true); c.Seed = session == 0 ? 1 : unchecked((int)session); c.Park = Sites.Choose(Table.Park, q.Lg.Teams[m.Home].Code);
+                Matchup m; CartSetup c = Dressed(out m); dressed = null; Season q = Clubs; if (m.Away == m.Home || Table.Mine.Club >= q.Lg.Teams.Count || Table.His != null && Table.His.Club >= q.Lg.Teams.Count) return null; c.Mercy = Table.Mercy; c.Season = Table.League; c.Difficulty = Table.League ? q.Difficulty : A.Cfg.Int("difficulty", 1) & 3; c.Smart = Table.League ? League.Smart : A.Cfg.Bool("brain", true); c.Seed = session == 0 ? 1 : unchecked((int)session); c.Park = Sites.Choose(Table.Park, q.Lg.Teams[m.Home].Code);
                 s = new LiveSetup(); s.Cart = c; s.HostSide = Table.HostSide; s.ParkCode = c.Park == null ? "" : c.Park.Code; s.Title = !Table.League ? "EXHIBITION" : m.Series != null ? m.Series.Name + " GAME " + (Table.B + 1) : Fmt.Date(q.DateOf(m.Day)); }
-            s.Year = s.Cart.Lg.Year; s.Session = session; s.Cart.Control[s.HostSide] = 0; s.Cart.Control[1 - s.HostSide] = 1; return Bytes(s);
+            s.Year = s.Cart.Lg.Key; s.Session = session; s.Cart.Control[s.HostSide] = 0; s.Cart.Control[1 - s.HostSide] = 1; return Bytes(s);
         }
         static byte[] Bytes(LiveSetup s) { MemoryStream m = new MemoryStream(); using (BinaryWriter w = new BinaryWriter(m)) s.Save(w); return m.ToArray(); }
 
@@ -260,7 +262,7 @@ namespace RbiSeason.App
             Live = null; early.Clear(); if (Room != null) Room.Busy = false; if (e == LiveEnd.Finished) { b.Final = true; if (Table.Host) { if (b.WinnerSide == Table.HostSide) Table.HostWins++; else Table.GuestWins++; } Forget(); } else if (e == LiveEnd.Left) Forget();
             Table.Over(e == LiveEnd.Finished ? Meet.Finished : e == LiveEnd.Left ? Meet.Left : Meet.PutAway); if (e == LiveEnd.Suspended || e == LiveEnd.Broken) Table.Keep(Newest());
             if (e == LiveEnd.Finished && league) { Matchup m = Game(A.Season, Table.Kind, Table.A, Table.B); if (m != null) Count(m, b, 2); played = true; }
-            if (!there) return; A.Down(l); if (e == LiveEnd.Finished) { BoxScreen x = league ? new BoxScreen(new List<BoxScore>(new BoxScore[] { b }), 0) : new BoxScreen(b, Clubs.Lg); if (A.Top == l) A.Swap(x); else A.Push(x); return; }
+            if (!there) return; A.Down(l); if (e == LiveEnd.Finished) { BoxScreen x = league ? new BoxScreen(new List<BoxScore>(new BoxScore[] { b }), 0) : new BoxScreen(b, l.Setup.Cart.Lg, l.Played); if (A.Top == l) A.Swap(x); else A.Push(x); return; }
             A.Pop(); bool his = l.Why == "LEFT"; A.Note(e == LiveEnd.Left ? his ? he + " HAS ENDED THE GAME" : "THE GAME WAS ENDED" : e == LiveEnd.Suspended ? his ? he + " HAS LEFT. YOU TWO CAN CONTINUE ANY TIME" : "THE GAME IS PUT AWAY. YOU TWO CAN CONTINUE ANY TIME" : "THE GAME STOPPED. CONTINUE WITH " + he + " FROM THE LAST PICTURE");
         }
         /// <summary>The other one has closed the game and his last words did not reach us.</summary>

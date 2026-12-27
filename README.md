@@ -9,6 +9,10 @@ Unlike a traditional ROM hack, which changes the cartridge to achieve a desired 
 
 Claude was used heavily in development. This is an unofficial fan project, so expect a bug here and there. **The cartridge file is not included.** You need your own copy of R.B.I. Baseball (USA), and the game does not start without it.
 
+**VIDEOS**
+
+My YouTube channel: https://www.youtube.com/@CatnipClipart
+
 **FEATURES**
 
 - Full seasons. Play 1986 or 1987 with all 26 major league teams, their real rosters and statistics and the real 162-game schedule, then the league championship series and the World Series.
@@ -20,6 +24,7 @@ Claude was used heavily in development. This is an unofficial fan project, so ex
 - A 3D view. Switch between the classic picture and 3D at any moment of a game. Players have real jersey numbers and period lettering, and caps carry the club logos of 1986.
 - Crowd, vendors and a stadium announcer, plus three soundtracks in the 3D view.
 - Multiplayer. Play a friend over the internet or in the same house, or share a whole season with up to 26 people.
+- Box scores with pitch counts, a pause screen with line-ups and ratings, and exhibitions saved as _.ns7_ files.
 - The original cartridge game is still there too, exactly as it shipped.
 
 There are no injuries, and simulated games do not take the ballpark into account.
@@ -45,6 +50,7 @@ The game adds a _saves_ folder for your seasons and a _settings.ini_ for your op
 - _Exhibition Game_ - Any two teams of either season
 - _Multiplayer_ - A game against a friend, or a season with friends
 - _Original Cartridge_ - The game exactly as it shipped
+- _Custom ROM_ - Another R.B.I. Baseball ROM with its own teams, as it is or in exhibitions, also online
 
 Before a season or exhibition game you pick your lineup, starter, bullpen and pinch hitters. The cartridge has room for nine batters, four pinch hitters (three with the DH), a starter and three relievers. Set _Players_ to _Watch_ if you want the computer to play both clubs.
 
@@ -81,6 +87,7 @@ The computer manager replaces the cartridge's own computer player in seasons and
 - It aims at the edges of the plate, seldom throws the same speed twice in a row and bends nearly every ball. Now and then it misses and leaves one over the middle.
 - At bat it reacts about a fifth of a second late, as people do. **Change speeds and bend the ball late to get it out.**
 - It notices whether you chase bad pitches, which side of the plate and which speeds you hit, and how quickly your fielders throw.
+- It remembers your pitcher's last eight pitches. Throw the same one again and again and its batters wait for it.
 - Its runners steal, depending on what the player did in real life and on how quickly you throw.
 
 _Computer Skill_ has four levels: Rookie, Pro, All-Star and Hall of Fame. Hall of Fame plays about like a tournament player. If you prefer the old opponent, set _Computer Plays Like_ to _The Cartridge_.
@@ -94,6 +101,8 @@ _Ballpark_ on the page before the game chooses where you play:
 - _Original Park_ - Always the cartridge's own park
 
 The parks work in the classic picture and in 3D. They are scaled to the size of the cartridge's field.
+
+_Time of Day_ below it chooses a day or a night game for the modern 3D view. _Auto_ follows the calendar in a season: mostly nights during the week, days on Sunday. Wrigley Field is always played by day, because it had no lights before 1988, and the three domes have no day or night.
 
 **MULTIPLAYER**
 
@@ -181,6 +190,7 @@ The game is written in C# and builds with the compiler that comes with Windows, 
 - _relay_ - The Cloudflare relay and its setup script
 - _tools\build_data.py_ - Builds the player and schedule files in _data_
 - _publish.ps1_ - Builds a new version and sends it to the relay
+- _github.ps1_ - Sends the source and data of that version to GitHub
 
 **CREDITS AND THIRD-PARTY MATERIAL**
 

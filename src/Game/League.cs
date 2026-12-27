@@ -66,6 +66,7 @@ namespace RbiSeason.Game
         public readonly int[] GamesAt = new int[10];
         public int RealStarts;
         public Pos Primary;
+        public bool MadeUp;           // a man of a custom cartridge: only what is on his card is known about him
         public double Fielding = 1;   // error multiplier: 1 = average, lower = better glove
 
         // per-plate-appearance rates used by the simulator (already regressed toward the league)
@@ -106,7 +107,7 @@ namespace RbiSeason.Game
         public int Rgb1 { get { return RbiSeason.Nes.Ppu.Rgb[Trim == Uniform.Black ? Shirt : Trim]; } }
         public int Rgb2 { get { return RbiSeason.Nes.Ppu.Rgb[Trim == Uniform.Black ? Trim : Shirt]; } }
         public readonly List<Player> Roster = new List<Player>();
-        public string FullName { get { return City + " " + Nick; } }
+        public string FullName { get { return (City + " " + Nick).Trim(); } }
     }
 
     public struct SchedGame { public int Day; public DateTime Date; public int Away, Home; }
@@ -115,6 +116,15 @@ namespace RbiSeason.Game
     public sealed class League
     {
         public int Year;
+        /// <summary>The ten clubs of another cartridge, null: a real season.</summary>
+        public Custom Custom;
+        /// <summary>The year, or the number of the custom cartridge: what App.OpenLeague needs to make the same league again.</summary>
+        public int Key { get { return Custom != null ? Custom.Id : Year; } }
+        /// <summary>Whose numbers the players have before a season.</summary>
+        public string From { get { return Custom != null ? "CARD" : Year.ToString(); } }
+        internal void Put(Team t) { t.Index = Teams.Count; Teams.Add(t); byCode[t.Code] = t; }
+        internal void Put(Player p) { p.Index = Players.Count; Players.Add(p); byCode[p.TeamCode].Roster.Add(p); }
+        internal void Ready(byte[] prg) { Prepare(prg); }
         public readonly List<Team> Teams = new List<Team>();
         public readonly List<Player> Players = new List<Player>();
         public readonly List<SchedGame> Schedule = new List<SchedGame>();

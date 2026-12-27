@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using RbiSeason.Nes;
 using System.Collections.Generic;
 using RbiSeason.Game;
 
@@ -148,10 +150,13 @@ namespace RbiSeason.App
     sealed class LineupScreen : Screen
     {
         int tab, sel, side, pick = -1, top; readonly int startTab; static readonly string[] Tab = { "VS RHP + DH", "VS LHP + DH", "VS RHP NO DH", "VS LHP NO DH" };
-        public LineupScreen(int t) { startTab = t; } public override bool Keeps { get { return pick >= 0; } }
-        Season S { get { return A.Season; } }
-        public override void Enter(App a) { base.Enter(a); int home = S.Lg.Teams[S.UserTeam].League == "AL" ? 0 : 2; Matchup m = a.Net.Today; tab = startTab >= 0 ? startTab : m == null ? home : m.DH ? 0 : 2; }
-        public override void Leave() { A.SaveSeason(); }
+        public LineupScreen(int t) { startTab = t; }
+        /// <summary>For an exhibition: its own season, and what to do when the page is closed.</summary>
+        public LineupScreen(int t, Season exhibition, Action closed) { startTab = t; given = exhibition; this.closed = closed; } readonly Season given; readonly Action closed; BatLine Line(Player p) { return given != null ? p.RealBat : S.Bat[p.Index]; }
+        public override bool Keeps { get { return pick >= 0; } }
+        Season S { get { return given ?? A.Season; } }
+        public override void Enter(App a) { base.Enter(a); int home = S.Lg.Teams[S.UserTeam].League == "AL" ? 0 : 2; Matchup m = given != null ? null : a.Net.Today; tab = startTab >= 0 ? startTab : m == null ? home : m.DH ? 0 : 2; }
+        public override void Leave() { if (given == null) A.SaveSeason(); else if (closed != null) closed(); }
         Lineup L { get { return S.Plan[S.UserTeam].Lineups[tab]; } }
         List<Player> BenchOf() { List<Player> r = new List<Player>(); foreach (Player p in S.Lg.Teams[S.UserTeam].Roster) if (!p.IsPitcher && !L.Has(p.Index)) r.Add(p); r.Sort(delegate(Player a, Player b) { return Ratings.Overall(b).CompareTo(Ratings.Overall(a)); }); return r; }
         public static string PosList(Player p) { string s = ""; List<int> o = new List<int>(); for (int i = 1; i < 9; i++) if (p.GamesAt[i] > 0) o.Add(i); o.Sort(delegate(int a, int b) { return p.GamesAt[b].CompareTo(p.GamesAt[a]); }); foreach (int i in o) if (s.Length < 7) s += (s == "" ? "" : "/") + League.PosNames[i]; return s == "" ? "DH" : s; }
@@ -164,17 +169,17 @@ namespace RbiSeason.App
             {
                 float y = 63 + i * 27; if (In.MouseMoved && c.Over(10, y, 392, 26)) { side = 0; sel = i; } int s = side == 0 ? sel : -1; if (c.Row(i, ref s, 10, y, 392, 26) && active) { side = 0; sel = hit = i; } if (pick == i) c.Box(10, y, 392, 26, Ink.Gold);
                 bool pit = L.At[i] == Pos.P; c.Text((i + 1).ToString(), 18, y + 9, Ink.Gold); c.Text(pit ? "P" : League.PosName(L.At[i]), 34, y + 9, pit || S.P(L.Who[i]).Fit(L.At[i]) > .94 ? Ink.Text : Ink.Red); if (pit) { c.Text("STARTING PITCHER", 60, y + 9, Ink.Dim); continue; }
-                Player p = S.P(L.Who[i]); BatLine b = S.Bat[p.Index]; c.Text(Fmt.Name(p, 19), 60, y + 4, Ink.Text); c.Text("BATS " + p.Bats + "  " + PosList(p), 60, y + 15, Ink.Dim); Stat(c, b, p, 398, y + 9);
+                Player p = S.P(L.Who[i]); BatLine b = Line(p); c.Text(Fmt.Name(p, 19), 60, y + 4, Ink.Text); c.Text("BATS " + p.Bats + "  " + PosList(p), 60, y + 15, Ink.Dim); Stat(c, b, p, 398, y + 9);
             }
             c.Panel(410, 46, 222, 294, "BENCH"); c.TextR("AVG OVR", 624, 50, Ink.Dim); int vis = 14; if (side == 1) top = Math.Max(Math.Min(top, sel), sel - vis + 1); top = Math.Max(0, Math.Min(top, right - vis));
             for (int i = top; i < right && i < top + vis; i++)
             {
                 float y = 63 + (i - top) * 19.5f; if (In.MouseMoved && c.Over(412, y, 218, 19)) { side = 1; sel = i; } int s = side == 1 ? sel : -1; if (c.Row(i, ref s, 412, y, 218, 19) && active) { side = 1; sel = hit = i; }
-                if (i >= bench.Count) { c.Text(i == bench.Count ? "SET THIS ONE FOR ME" : "COPY TO ALL FOUR", 420, y + 6, Ink.Gold); continue; } Player p = bench[i]; BatLine b = S.Bat[p.Index]; c.Text(Fmt.Pad(p.ShortName, 16), 420, y + 2, Ink.Text); c.Text(p.Bats + " " + PosList(p), 420, y + 11, Ink.Dim); c.TextR(Fmt.Avg(b.Avg), 592, y + 6, Ink.Dim); c.TextR(Ratings.Overall(p).ToString(), 624, y + 6, Ink.Text);
+                if (i >= bench.Count) { c.Text(i == bench.Count ? "SET THIS ONE FOR ME" : "COPY TO ALL FOUR", 420, y + 6, Ink.Gold); continue; } Player p = bench[i]; BatLine b = Line(p); c.Text(Fmt.Pad(p.ShortName, 16), 420, y + 2, Ink.Text); c.Text(p.Bats + " " + PosList(p), 420, y + 11, Ink.Dim); c.TextR(Fmt.Avg(b.Avg), 592, y + 6, Ink.Dim); c.TextR(Ratings.Overall(p).ToString(), 624, y + 6, Ink.Text);
             }
             if (pick >= 0) Footer(c, "ok", side == 0 ? "SWAP" : "PUT HIM IN", "back", "CANCEL"); else Footer(c, "ok", side == 0 ? "PICK UP" : "SELECT", "alt", "CHANGE POSITION", "alt2", "PLAYER CARD", "page", "LINEUP", "back", "DONE"); if (!active) return; if (Nav.Ok) hit = sel;
             if (Back()) { if (pick >= 0) pick = -1; else A.Pop(); return; }
-            if (Nav.Alt2) { int who = side == 0 ? L.Who[sel] : sel < bench.Count ? bench[sel].Index : -1; if (who >= 0) A.Push(new CardScreen(who)); return; }
+            if (Nav.Alt2) { int who = side == 0 ? L.Who[sel] : sel < bench.Count ? bench[sel].Index : -1; if (who >= 0) A.Push(new CardScreen(who, given)); return; }
             if (Nav.Alt && side == 0 && L.At[sel] != Pos.P)
             {   // trade gloves with whoever has the next position
                 Pos want = L.At[sel]; for (int k = 0; k < 10; k++) { want = (Pos)((int)want % 9 + 1); int o = Array.IndexOf(L.At, want); if (o >= 0 && o != sel) { L.At[o] = L.At[sel]; L.At[sel] = want; break; } } A.Snd.Move(); return;
@@ -321,15 +326,17 @@ namespace RbiSeason.App
 
     sealed class CardScreen : Screen
     {
-        readonly int who; public CardScreen(int p) { who = p; Overlay = true; }
+        readonly int who; readonly Season given; public CardScreen(int p) : this(p, null) { }
+        /// <summary>exhibition: a season nobody plays; its page has only the numbers from before. null: the season that is open.</summary>
+        public CardScreen(int p, Season exhibition) { who = p; given = exhibition; Overlay = true; }
         static void Bar(Canvas c, string n, int v, float x, float y) { c.Text(n, x, y, Ink.Dim); c.Rect(x + 72, y, 110, 7, Ink.Bar); c.Rect(x + 72, y, 110 * v / 99f, 7, v >= 80 ? Ink.Green : v >= 55 ? Ink.Gold : Ink.Red); c.TextR(v.ToString(), x + 206, y, Ink.Text); }
         public override void Frame(Canvas c, bool active)
         {
-            Season s = A.Season; Player p = s.P(who); Team t = s.Lg.Find(p.TeamCode); c.Rect(0, 0, 640, 360, 0xB0000000); c.Rect(90, 70, 460, 218, Ink.Deep); c.Box(90, 70, 460, 218, Ink.Gold); Stripe(c, t, 91, 71, 458, 5); c.Text(p.Name.ToUpperInvariant(), 104, 86, Ink.Text, 2); c.Text(t.FullName.ToUpperInvariant() + "   " + p.PosText + "   AGE " + p.Age, 104, 108, Ink.Dim); c.Text("BATS " + (p.Bats == 'S' ? "BOTH" : p.Bats == 'L' ? "LEFT" : "RIGHT") + "   THROWS " + (p.Throws == 'L' ? "LEFT" : "RIGHT"), 104, 120, Ink.Dim);
-            if (p.CartOffset >= 0) c.TextR("ON THE ORIGINAL CARTRIDGE", 540, 120, Ink.Gold); string[] h; string[][] rows;
+            Season s = given ?? A.Season; Player p = s.P(who); Team t = s.Lg.Find(p.TeamCode); c.Rect(0, 0, 640, 360, 0xB0000000); c.Rect(90, 70, 460, 218, Ink.Deep); c.Box(90, 70, 460, 218, Ink.Gold); Stripe(c, t, 91, 71, 458, 5); c.Text(p.Name.ToUpperInvariant(), 104, 86, Ink.Text, 2); c.Text(t.FullName.ToUpperInvariant() + "   " + p.PosText + "   AGE " + p.Age, 104, 108, Ink.Dim); c.Text("BATS " + (p.Bats == 'S' ? "BOTH" : p.Bats == 'L' ? "LEFT" : "RIGHT") + "   THROWS " + (p.Throws == 'L' ? "LEFT" : "RIGHT"), 104, 120, Ink.Dim);
+            if (p.CartOffset >= 0 && s.Lg.Custom == null) c.TextR("ON THE ORIGINAL CARTRIDGE", 540, 120, Ink.Gold); string[] h; string[][] rows;
             if (!p.IsPitcher) { Bar(c, "CONTACT", Ratings.Contact(p), 104, 140); Bar(c, "POWER", Ratings.Power(p), 104, 154); Bar(c, "SPEED", Ratings.SpeedNo(p), 330, 140); Bar(c, "OVERALL", Ratings.Overall(p), 330, 154); c.Text("PLAYS " + LineupScreen.PosList(p), 104, 170, Ink.Dim); h = new string[] { "G", "AB", "R", "H", "2B", "3B", "HR", "RBI", "SB", "AVG", "OPS" }; rows = new string[][] { Bat(s.Bat[who]), Bat(p.RealBat), Bat(s.PostBat[who]) }; }
             else { Bar(c, "VELOCITY", Ratings.Velocity(p), 104, 140); Bar(c, "BREAK", Ratings.Break(p), 104, 154); Bar(c, "STAMINA", Ratings.Stamina(p), 330, 140); Bar(c, "OVERALL", Ratings.Overall(p), 330, 154); h = new string[] { "G", "GS", "W", "L", "SV", "IP", "H", "BB", "SO", "ERA", "WHIP" }; rows = new string[][] { Pit(s.Pit[who]), Pit(p.RealPit), Pit(s.PostPit[who]) }; }
-            float[] x = p.IsPitcher ? new float[] { 210, 236, 260, 284, 308, 356, 386, 414, 444, 492, 540 } : new float[] { 218, 250, 278, 306, 334, 362, 390, 422, 450, 492, 540 }; c.Rect(96, 186, 448, 13, Ink.Bar); for (int i = 0; i < 11; i++) c.TextR(h[i], x[i], 189, Ink.Gold); string[] nm = { "SEASON", "REAL " + s.Lg.Year, "PLAYOFFS" }; int n = s.Post.Count > 0 ? 3 : 2; for (int k = 0; k < n; k++) { c.Text(nm[k], 104, 206 + k * 16, k == 1 ? Ink.Blue : Ink.Text); for (int i = 0; i < 11; i++) c.TextR(rows[k][i], x[i], 206 + k * 16, k == 1 ? Ink.Blue : Ink.Text); }
+            float[] x = p.IsPitcher ? new float[] { 210, 236, 260, 284, 308, 356, 386, 414, 444, 492, 540 } : new float[] { 218, 250, 278, 306, 334, 362, 390, 422, 450, 492, 540 }; c.Rect(96, 186, 448, 13, Ink.Bar); for (int i = 0; i < 11; i++) c.TextR(h[i], x[i], 189, Ink.Gold); string[] nm = { "SEASON", s.Lg.Custom != null ? "CARD" : "REAL " + s.Lg.Year, "PLAYOFFS" }; int n = s.Post.Count > 0 ? 3 : 2; for (int k = given != null ? 1 : 0; k < n; k++) { c.Text(nm[k], 104, 206 + k * 16, k == 1 ? Ink.Blue : Ink.Text); for (int i = 0; i < 11; i++) c.TextR(rows[k][i], x[i], 206 + k * 16, k == 1 ? Ink.Blue : Ink.Text); }
             c.Text("In-game name: " + Name(p), 104, 268, Ink.Dim); Footer(c, "back", "CLOSE"); if (active && (Back() || Nav.Ok || In.Click)) A.Pop();
         }
         static string Name(Player p) { string s = ""; for (int i = 1; i < 7; i++) { int g = p.Card[i]; s += g < 10 ? (char)('0' + g) : g < 0x24 ? (char)('A' + g - 10) : g >= 0x28 && g < 0x42 ? (char)('a' + g - 0x28) : g == 0x25 ? '.' : ' '; } return s; }
@@ -393,18 +400,40 @@ namespace RbiSeason.App
 
     sealed class BoxScreen : Screen
     {
-        readonly List<BoxScore> list; int at; readonly League given; public BoxScreen(List<BoxScore> l, int i) { list = l; at = i; } public BoxScreen(BoxScore b, League lg) { list = new List<BoxScore>(); list.Add(b); given = lg; }
+        readonly List<BoxScore> list; int at; readonly League given; public BoxScreen(List<BoxScore> l, int i) { list = l; at = i; }
+        /// <summary>An exhibition. played: its console, for a save state; null: none.</summary>
+        public BoxScreen(BoxScore b, League lg, CartGame played) { list = new List<BoxScore>(); list.Add(b); given = lg; game = played; } readonly CartGame game; string saved;
+        /// <summary>The console has come to the end of the game (a game whose rest was simulated has not).</summary>
+        bool CanSave { get { return game != null && game.M.Ram[0x22] >= 0x12 && !game.M.Jammed; } }
+        /// <summary>The runs by inning and the totals, 48 high.</summary>
+        public static void Head(Canvas c, BoxScore b, Team[] t, float top)
+        {
+            c.Panel(8, top, 624, 48); int n = Math.Max(9, Math.Max(b.Line[0].Count, b.Line[1].Count)), show = Math.Min(n, 15), from = n - show; for (int i = 0; i < show; i++) c.TextR((from + i + 1).ToString(), 240 + i * 20, top + 4, Ink.Dim); string[] rhe = { "R", "H", "E" }; for (int i = 0; i < 3; i++) c.TextR(rhe[i], 562 + i * 30, top + 4, Ink.Gold);
+            for (int s = 0; s < 2; s++) { float y = top + 17 + s * 14; bool w = b.Runs[s] > b.Runs[1 - s]; c.Rect(16, y, 5, 8, Ink.Rgb(t[s].Rgb1)); c.Rect(21, y, 3, 8, Ink.Rgb(t[s].Rgb2)); c.Text(t[s].FullName.ToUpperInvariant(), 30, y, w ? Ink.Gold : Ink.Text); for (int i = 0; i < show && from + i < b.Line[s].Count; i++) c.TextR(b.Line[s][from + i] < 0 ? "X" : b.Line[s][from + i].ToString(), 240 + i * 20, y, Ink.Text); c.TextR(b.Runs[s].ToString(), 562, y, w ? Ink.Gold : Ink.Text); c.TextR(b.Hits[s].ToString(), 592, y, Ink.Text); c.TextR(b.Errors[s].ToString(), 622, y, Ink.Text); }
+        }
+        static readonly string[] BH = { "AB", "R", "H", "2B", "3B", "HR", "RBI", "BB", "SO", "PIT" }, PH = { "IP", "H", "R", "ER", "BB", "SO", "PIT" }; static readonly float[] BX = { 122, 136, 150, 170, 190, 210, 238, 258, 278, 305 }, PX = { 172, 190, 206, 226, 248, 270, 305 };
         public override void Frame(Canvas c, bool active)
         {
-            League lg = given ?? A.Season.Lg; BoxScore b = list[at]; Team[] t = { lg.Teams[b.Away], lg.Teams[b.Home] }; Header(c, t[0].Abbr + " AT " + t[1].Abbr, given == null ? Fmt.Date(A.Season.DateOf(b.Day)) : "EXHIBITION"); c.Panel(8, 28, 624, 48); int n = Math.Max(9, b.Line[0].Count), show = Math.Min(n, 15), from = n - show; for (int i = 0; i < show; i++) c.TextR((from + i + 1).ToString(), 240 + i * 20, 32, Ink.Dim); string[] rhe = { "R", "H", "E" }; for (int i = 0; i < 3; i++) c.TextR(rhe[i], 562 + i * 30, 32, Ink.Gold);
-            for (int s = 0; s < 2; s++) { float y = 45 + s * 14; bool w = b.WinnerSide == s; TeamChip(c, t[s], 16, y); c.Text(t[s].FullName.ToUpperInvariant(), 30, y, w ? Ink.Gold : Ink.Text); for (int i = 0; i < show && from + i < b.Line[s].Count; i++) c.TextR(b.Line[s][from + i] < 0 ? "X" : b.Line[s][from + i].ToString(), 240 + i * 20, y, Ink.Text); c.TextR(b.Runs[s].ToString(), 562, y, w ? Ink.Gold : Ink.Text); c.TextR(b.Hits[s].ToString(), 592, y, Ink.Text); c.TextR(b.Errors[s].ToString(), 622, y, Ink.Text); }
+            League lg = given ?? A.Season.Lg; BoxScore b = list[at]; Team[] t = { lg.Teams[b.Away], lg.Teams[b.Home] }; Header(c, t[0].Abbr + " AT " + t[1].Abbr, given == null ? Fmt.Date(A.Season.DateOf(b.Day)) : "EXHIBITION"); Head(c, b, t, 28); bool pitches = b.Counted;
             for (int s = 0; s < 2; s++)
             {
-                float x = 8 + s * 314; c.Panel(x, 80, 310, 260, t[s].Nick.ToUpperInvariant()); c.TextR("AB  R  H RBI HR BB SO", x + 304, 84, Ink.Dim); int bats = b.Bat[s].Count; float step = Math.Min(11, 222f / Math.Max(1, bats + b.Pit[s].Count)); float y = 97; int last = -1;
-                foreach (BatEntry e in b.Bat[s]) { Player p = lg.Players[e.Player]; bool sub = e.At == Pos.DH && (!b.DH || e.Order == last); last = e.Order; int[] v = { e.Line.AB, e.Line.R, e.Line.H, e.Line.RBI, e.Line.HR, e.Line.BB, e.Line.SO }; float[] xs = { 152, 176, 200, 232, 256, 280, 304 }; c.Text(Fmt.Pad(p.Last, 12), x + 6, y, Ink.Text); c.Text(sub ? "PH" : League.PosName(e.At), x + 106, y, Ink.Dim); for (int i = 0; i < 7; i++) c.TextR(v[i].ToString(), x + xs[i], y, v[i] == 0 ? Ink.Dim : Ink.Text); y += step; }
-                y = 340 - 4 - b.Pit[s].Count * step - 13; c.Rect(x + 1, y, 308, 12, Ink.Bar); c.Text("PITCHING", x + 6, y + 2, Ink.Gold); c.TextR("IP  H  R ER BB SO", x + 304, y + 2, Ink.Dim); y += 14; foreach (PitEntry e in b.Pit[s]) { string d = e.Dec == ' ' ? "" : " (" + e.Dec + ")"; c.Text(Canvas.Cut(lg.Players[e.Player].Last, 13) + d, x + 6, y, e.Dec == 'W' ? Ink.Green : e.Dec == 'L' ? Ink.Red : Ink.Text); c.TextR(e.Line.IpText, x + 184, y, Ink.Text); int[] v = { e.Line.H, e.Line.R, e.Line.ER, e.Line.BB, e.Line.SO }; for (int i = 0; i < 5; i++) c.TextR(v[i].ToString(), x + 208 + i * 24, y, Ink.Text); y += step; }
+                float x = 8 + s * 314; c.Panel(x, 80, 310, 260, Canvas.Cut(t[s].Nick.ToUpperInvariant(), 9)); for (int i = 0; i < 10; i++) c.TextR(BH[i], x + BX[i], 84, Ink.Dim); int bats = b.Bat[s].Count; float step = Math.Min(11, 222f / Math.Max(1, bats + b.Pit[s].Count)); float y = 97; int last = -1;
+                foreach (BatEntry e in b.Bat[s]) { Player p = lg.Players[e.Player]; BatLine l = e.Line; bool sub = e.At == Pos.DH && (!b.DH || e.Order == last); last = e.Order; int[] v = { l.AB, l.R, l.H, l.D, l.T, l.HR, l.RBI, l.BB, l.SO, e.Pitches }; c.Text(Canvas.Cut(p.Last, 9), x + 6, y, Ink.Text); c.Text(sub ? "PH" : League.PosName(e.At), x + 82, y, Ink.Dim); for (int i = 0; i < 10; i++) c.TextR(i == 9 && !pitches ? "-" : v[i].ToString(), x + BX[i], y, v[i] == 0 ? Ink.Dim : i == 9 ? Ink.Blue : Ink.Text); y += step; }
+                y = 340 - 4 - b.Pit[s].Count * step - 13; c.Rect(x + 1, y, 308, 12, Ink.Bar); c.Text("PITCHING", x + 6, y + 2, Ink.Gold); for (int i = 0; i < 7; i++) c.TextR(PH[i], x + PX[i], y + 2, Ink.Dim); y += 14; foreach (PitEntry e in b.Pit[s]) { string d = e.Dec == ' ' ? "" : " (" + e.Dec + ")"; c.Text(Canvas.Cut(lg.Players[e.Player].Last, 12) + d, x + 6, y, e.Dec == 'W' ? Ink.Green : e.Dec == 'L' ? Ink.Red : Ink.Text); PitLine l = e.Line; string[] v = { l.IpText, l.H + "", l.R + "", l.ER + "", l.BB + "", l.SO + "", pitches ? e.Pitches + "" : "-" }; for (int i = 0; i < 7; i++) c.TextR(v[i], x + PX[i], y, i == 6 ? Ink.Blue : Ink.Text); y += step; }
             }
-            if (list.Count > 1) Footer(c, "page", "GAME " + (at + 1) + " OF " + list.Count, "back", "CLOSE"); else Footer(c, "back", "CLOSE"); if (!active) return; at = Page(at, list.Count); if (Back() || Nav.Ok) A.Pop();
+            if (list.Count > 1) Footer(c, "page", "GAME " + (at + 1) + " OF " + list.Count, "back", "CLOSE"); else if (CanSave) Footer(c, "alt", saved == null ? "SAVE AS .NS7" : "SAVED: " + saved, "back", "CLOSE"); else Footer(c, "back", "CLOSE"); if (!active) return; at = Page(at, list.Count); if (Nav.Alt && CanSave) { Keep(b, t, lg); return; } if (Back() || Nav.Ok) A.Pop();
         }
+        /// <summary>Writes the end of the game as a Nestopia save state, named like those of the stats site: VISITORS-at-HOME-date-time.ns7.</summary>
+        void Keep(BoxScore b, Team[] t, League lg)
+        {
+            if (saved != null) { A.Snd.Move(); return; } try
+            {
+                Machine m = Ns7.Copy(game.M); for (int i = 0; i < 1200 && m.Ram[0x22] < 0x13 && !m.Jammed; i++) m.RunFrame(); for (int i = 0; i < 2; i++) { int k = lg.Custom != null ? b.TeamOf(i) : Array.IndexOf(Eight, t[i].Code); if (k >= 0) m.Ram[0x116 + i] = (byte)k; }
+                byte[] d = Ns7.Write(m, lg.Custom != null ? lg.Custom.Crc : Ns7.Crc(A.Prg)); string dir = Path.Combine(A.SaveDir, "ns7"), n = Word(t[0].Nick) + "-at-" + Word(t[1].Nick) + "-" + DateTime.Now.ToString("yyyy-MM-dd-HH-mm", System.Globalization.CultureInfo.InvariantCulture) + ".ns7"; Directory.CreateDirectory(dir); File.WriteAllBytes(Path.Combine(dir, n), d); saved = n; A.Snd.Ok(); A.Note("SAVED IN THE FOLDER SAVES/NS7");
+            }
+            catch (IOException e) { A.Snd.Bad(); A.Note(e.Message); } catch (UnauthorizedAccessException e) { A.Snd.Bad(); A.Note(e.Message); }
+        }
+        static readonly string[] Eight = { "CAL", "BOS", "DET", "MIN", "HOU", "NYN", "SLN", "SFN" };       // the clubs of the original cartridge, in its order
+        static string Word(string s) { string r = ""; foreach (char q in s.ToUpperInvariant()) r += q >= 'A' && q <= 'Z' || q >= '0' && q <= '9' ? q : '-'; return r; }
     }
 }

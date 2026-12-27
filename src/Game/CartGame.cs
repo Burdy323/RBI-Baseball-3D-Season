@@ -11,7 +11,8 @@ namespace RbiSeason.Game
         public League Lg; public readonly int[] Team = new int[2];
         public readonly Lineup[] Nine = new Lineup[2]; public readonly int[] Starter = new int[2];
         public readonly int[][] Bench = new int[2][], Pen = new int[2][];     // at most 4 bats (3 with the DH) and 3 arms
-        public bool DH, Mercy = true, Post, Season; public Grounds Park; public int Difficulty = 1;
+        public bool DH, Mercy = true, Post, Season; public Grounds Park; /// <summary>Played under the lights: only the modern 3D view shows it, the game itself does not know.</summary>
+        public bool Night; public int Difficulty = 1;
         /// <summary>The computer manager of Brain.cs plays the computer's sides; false: the cartridge's own computer. Seed: 0 a different game every time.</summary>
         public bool Smart = true; public int Seed;
         /// <summary>A starter who sits in the bullpen because the game is crucial, -1: none. He is not spent on a game that is as good as decided.</summary>
@@ -105,6 +106,9 @@ namespace RbiSeason.Game
         /// <summary>Changes the kind of computer player, also in the middle of a game.</summary>
         public void Smart(bool on) { if (Set.Smart == on) return; Set.Smart = on; ram[0xC5] = Flag(0); ram[0xC6] = Flag(1); }
 
+#if TEST
+        public static bool Late = Environment.GetEnvironmentVariable("RBI_LATE") == "1";
+#endif
         /// <summary>Advance one frame. Controllers are routed to whichever side each one manages.</summary>
         public void Frame(Pad first, Pad second)
         {
@@ -112,10 +116,19 @@ namespace RbiSeason.Game
             if (Set.Control[0] >= 0) a = src[Set.Control[0]]; if (Set.Control[1] >= 0) b = src[Set.Control[1]];
             if (Brains[0] != null) a = Brains[0].Frame(); if (Brains[1] != null) b = Brains[1].Frame(); if (start != 0 && ram[0x22] == 7) { if (Brains[0] != null) a = Pad.None; if (Brains[1] != null) b = Pad.None; }      // whoever presses A now gets the list
             M.Pad1 = (a & ~Pad.Start) | start; M.Pad2 = (b & ~Pad.Start) | start;
-            Unstick(); Free(); M.RunFrame(); Frames++;
+#if TEST
+            if (Late && ram[0x22] == 7 && ram[0x114] == 1) { ram[0x114] = 9; ram[0x119] = 3; ram[0x11E] = 2; ram[0x11C] = 2; }
+#endif
+            Unstick(); Free(); bool was = Thrown; M.RunFrame(); Frames++;
+            if (!was && Thrown && CurBatter[Bat] >= 0 && CurPitcher[1 - Bat] >= 0) { Box.Batter(Bat, CurBatter[Bat], ram[0x120 + Bat] - 1, Pos.DH).Pitches++; Box.Pitcher(1 - Bat, CurPitcher[1 - Bat]).Pitches++; }
             if (M.Jammed) { Trouble = "The cartridge program stopped."; Finished = true; }
             if (ram[0x22] >= 0x12 && !Finished) { Finished = true; Box.Finish(); }
         }
+
+        /// <summary>A pitch is on its way to the plate. Read from the console alone, so a snapshot does not have to say it.</summary>
+        bool Thrown { get { return ram[0x22] == 8 && ram[(Ptr(0x64) & 0x7FF) + 1] == 3; } }
+        /// <summary>Somebody has pressed START: the console shows TIME and waits.</summary>
+        public bool Paused { get { return ram[0x22] == 7 && (ram[0x198] & 1) != 0; } }
 
         // With the computer on both sides the cartridge can leave a runner between bases with nobody throwing, forever.
         // After 25 seconds of one play, take the fielding side's controller for a moment and throw to a base.

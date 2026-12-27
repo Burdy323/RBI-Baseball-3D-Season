@@ -118,7 +118,8 @@ namespace RbiSeason.App
 #else
         void Bang(Screen s) { }
 #endif
-        public League OpenLeague(int year) { return League.Load(Path.Combine(Path.Combine(Root, "data"), year + ".txt"), Prg); }
+        /// <summary>The league of a year, or the teams of the custom cartridge that has this number; null: that cartridge is not on this PC.</summary>
+        public League OpenLeague(int year) { if (year != 1986 && year != 1987) return Custom != null && Custom.Id == year && Custom.Problem == "" ? Custom.Open() : null; return League.Load(Path.Combine(Path.Combine(Root, "data"), year + ".txt"), Prg); }
         
 #if TEST
         public string SaveDir { get { return Environment.GetEnvironmentVariable("RBI_SAVES"); } }
@@ -144,8 +145,15 @@ namespace RbiSeason.App
         /// <summary>Upload the console picture.</summary>
         public void NesPicture(Ppu p) { byte[] f = p.Frame; for (int i = 0; i < f.Length; i++) nesPix[i] = Ppu.Rgb[f[i]] | unchecked((int)0xFF000000); Gl.Update(NesTex, 256, 240, nesPix); }
 
+        /// <summary>The custom cartridge that was chosen (CustomScreen), null: none.</summary>
+        public Custom Custom { get { if (!sought) { sought = true; PlayerIndex.Path = Path.Combine(Path.Combine(Root, "data"), "players.dat"); string f = Cfg.Get("customrom", ""); if (f != "" && f.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(Path.Combine(CustomDir, f))) try { custom = Custom.Read(Path.Combine(CustomDir, f), Known); } catch (Exception) { } } return custom; } set { custom = value; sought = true; Cfg.Set("customrom", value == null ? "" : Path.GetFileName(value.File)); Cfg.Save(); } } Custom custom; bool sought;
+        public string CustomDir { get { return Path.Combine(Root, "custom roms"); } } public League[] Known { get { PlayerIndex.Path = Path.Combine(Path.Combine(Root, "data"), "players.dat"); return new League[] { OpenLeague(1986), OpenLeague(1987) }; } }
+        /// <summary>The next choice of SEASON on the pages for exhibitions: 1986, 1987, and the custom cartridge's teams if there is one.</summary>
+        public int NextYear(int key, int d) { List<int> l = new List<int>(new int[] { 1986, 1987 }); if (Custom != null && Custom.Problem == "") l.Add(Custom.Id); int i = l.IndexOf(key); return l[((i < 0 ? 0 : i) + d + l.Count) % l.Count]; }
+        public string YearName(int key) { return key == 1986 || key == 1987 ? key.ToString() : Custom != null && Custom.Id == key ? "ROM: " + Canvas.Cut(Custom.Name.ToUpperInvariant(), 18) : "A CUSTOM ROM"; }
         static string FindRom(string root)
         {
+            foreach (string f in Directory.GetFiles(root, "*.nes")) { try { byte[] b = File.ReadAllBytes(f); if (IsRbi(b) && RbiSeason.Nes.Ns7.Crc(new RbiSeason.Nes.Cart(b).Prg) == 0x42607A97) return f; } catch (IOException) { } catch (InvalidDataException) { } }      // the untouched cartridge first, in case a changed one lies beside it
             foreach (string f in Directory.GetFiles(root, "*.nes")) { try { byte[] b = File.ReadAllBytes(f); if (IsRbi(b)) return f; } catch (IOException) { } } return null;
         }
         static bool IsRbi(byte[] b)

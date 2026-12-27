@@ -141,6 +141,7 @@ namespace RbiSeason.Game
                 if (startArm >= 0) { halves++; if (Rd(0x600 + off) == startSlot) { int d = startArm - Rd(0x60D + off); if (d > 0) drain.Add(d); } }
                 startArm = -1; if (!bat) { startArm = Rd(0x60D + off); startSlot = Rd(0x600 + off); } lastHalf = now;
             }
+            if (bat) Note(st); else noting = false;
             if (!bat)
             {
                 if (st == 8)

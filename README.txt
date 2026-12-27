@@ -35,6 +35,38 @@ NEW SEASON          1987 or 1986, all 26 major league teams with their real
                     cards next to the real statistics.
 EXHIBITION GAME     Any two teams of either season.
 ORIGINAL CARTRIDGE  The game exactly as it shipped.
+CUSTOM ROM          Another R.B.I. Baseball ROM with teams of its own.
+
+BEFORE A GAME, the page with the two teams can show the line-ups or the bench
+and the bullpen, and the 1986/87 statistics, this season's, or the ratings.
+ROSTERS lists everybody on both clubs. CHANGE THE LINEUP sets the batting order
+and the positions, in exhibitions and online too.
+
+START stops the game and shows the box score, both line-ups and who can still
+come in, with statistics and ratings. START again continues; A opens the
+cartridge's list for changes.
+
+CONTACT, POWER AND SPEED of the batter and VELOCITY, BREAK AND STAMINA of the
+pitcher stand under their numbers during the game.
+
+THE BOX SCORE has doubles, triples and the pitches each hitter saw and each
+pitcher threw. After an exhibition, also online, SAVE AS .NS7 writes the end of
+the game as a Nestopia save state into "saves\ns7", with a name such as
+EXPOS-at-PHILLIES-2026-12-26-20-53.ns7. A game whose rest was simulated has no
+such state.
+
+CUSTOM ROMS. Choose a .nes file under CUSTOM ROM; it is copied into the folder
+"custom roms". You can play it as it is. If its rosters are in the same place as
+in the original, its ten teams can also be used in exhibitions, offline and
+online: SEASON on the team page has it as a third choice. Both players need the
+same file. The club names are read from the ROM, and real players of any season
+from 1901 on are recognised by name and numbers ("data\players.dat"), with their
+full names and the positions they played. Other club names can be put in the
+text file of the same name beside the ROM. A line such as "7.2; LF" there puts
+the second hitter of club 7 in left field for good. Seasons always use
+your original cartridge.
+
+PICTURE SHAPE under SETTINGS can stretch the classic view over a 16:9 screen.
 
 In a season game, the game menu can also simulate the rest from where you are.
 Between innings and pitches you manage on the cartridge as usual: it holds
@@ -61,7 +93,9 @@ bad ones alone and times its swing. It mixes speeds and corners, saves its
 pitchers' arms, brings in relievers and pinch hitters, goes the shortest way to the ball (it knows the walls of every
 ballpark) and throws where an out is likely. It uses only the buttons a person
 has, and it learns during a game: whether you chase bad pitches, which side of
-the plate and which speed you hit, how quickly your fielders throw.
+the plate and which speed you hit, how quickly your fielders throw. It also
+remembers your pitcher's last eight pitches: throw the same one again and again
+and its batters wait for it, so mix them.
 
 Its pitching follows strong players at two tournaments, whose games were
 measured pitch by pitch. It aims at the edges of the plate or just off them,
@@ -302,6 +336,12 @@ its height, so a fly ball that is a homer in one park is an out in another.
 Fenway's hand-operated scoreboard and the electronic boards show your own game.
 Advertisements and brand names were left out.
 Simulated games do not know about ballparks.
+
+TIME OF DAY chooses a day or a night game. It is seen in the modern 3D view.
+AUTO follows the calendar in a season: mostly nights during the week, days on
+Sunday, nights in the postseason. Wrigley Field is always played by day,
+because it had no lights before 1988. The Metrodome, the Kingdome and the
+Astrodome are indoors and have no day or night.
 
 
 THE 3D VIEW

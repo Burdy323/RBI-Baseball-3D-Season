@@ -52,6 +52,7 @@ void ktGround(inout Surf s){
  s.n=n; s.occ=mix(.55,1.,smoothstep(0.,5.,wd)); }
 
 void ktSky(inout Surf s){
+ if(night>.5){ vec3 d0=normalize(s.p-eye); float z=atan(d0.x,d0.z),k0=park[9].w; s.c=nightSky(d0,park[7].w,(.030+.030*texture(noiseT,vec2(z*.16,.31)).b+.008*texture(noiseT,vec2(z*.9,.7)).b)*k0,(.014+.026*texture(noiseT,vec2(z*.23+.4,.77)).b+.004*texture(noiseT,vec2(z*2.3,.2)).g)*k0); s.glow=1.; return; }
  vec3 d=normalize(s.p-eye); float h=max(d.y,0.),az=atan(d.x,d.z),cloudy=park[7].w; vec3 c=mix(lin(park[9].rgb),lin(park[8].rgb),smoothstep(0.,.42,h)); c=mix(c,lin(park[7].rgb),smoothstep(.35,1.,h));
  vec2 q=d.xz/(h+.16)*.055+vec2(time*.0006,.2); float f=texture(noiseT,q).b*.62+texture(noiseT,q*2.7+.3).b*.26+texture(noiseT,q*7.).g*.12,lim=.74-.48*cloudy,cl=smoothstep(lim,lim+.20,f)*smoothstep(.015,.10,h)*step(.01,cloudy); float sh=texture(noiseT,q+vec2(.010,.016)).b*.62+texture(noiseT,(q+vec2(.010,.016))*2.7+.3).b*.26+.06;
  vec3 lit0=mix(vec3(.99,.985,.97),park[9].rgb*1.12,.35),cc=mix(lin(min(lit0,vec3(1.))),lin(mix(vec3(.78,.84,.92),park[8].rgb,.35)),smoothstep(-.02,.10,sh-f+.06)); c=mix(c,cc,cl*.92);
@@ -89,12 +90,12 @@ void kitSurf(int m,inout Surf s){
  else if(m==103){ float j=max(pkLine((.5-abs(fract(u.x/12.)-.5))*12.,.09,e.x),pkLine((.5-abs(fract(u.y/8.)-.5))*8.,.07,e.y)),k=texture(noiseT,vec2(u.x*.03,u.y*.008)).g,g=texture(noiseT,u*.09).r; s.c*=.78+.24*k+.12*g; s.c*=1.-.28*j; }
  else if(m==104){ float a=u.x*2.6,soft=smoothstep(.45,.14,e.x*2.6); vec3 side=normalize(vec3(-s.n.z,0.,s.n.x)+vec3(1e-4,0,0)); s.n=normalize(s.n+side*sin(a*6.2831853)*.35*soft); s.c*=.86+.16*texture(noiseT,u*.03).g; s.c*=1.-.16*smoothstep(.3,.0,abs(fract(a)-.5))*soft; s.wrap=.2; }
  else if(m==106){ // a wooden house: overlapping boards, white window frames
-  float b=fract(u.y/.8),q=u.y-floor(u.y/10.2)*10.2,x=(fract(u.x/8.4)-.5)*8.4; s.c*=(.90+.12*b)*(.90+.14*texture(noiseT,u*.03).b); vec2 d=abs(vec2(x,q-6.2))-vec2(1.45,2.1); float k=max(d.x,d.y),w=max(em,.03); s.c=mix(s.c,lin(vec3(.94,.93,.88)),smoothstep(.42+w,.42-w,k)); float bar=min(abs(x),abs(q-6.2)); s.c=mix(s.c,lin(vec3(.17,.23,.30)),smoothstep(w,-w,k)*smoothstep(.10-w,.10+w,bar)); }
+  float b=fract(u.y/.8),q=u.y-floor(u.y/10.2)*10.2,x=(fract(u.x/8.4)-.5)*8.4; s.c*=(.90+.12*b)*(.90+.14*texture(noiseT,u*.03).b); vec2 d=abs(vec2(x,q-6.2))-vec2(1.45,2.1); float k=max(d.x,d.y),w=max(em,.03); s.c=mix(s.c,lin(vec3(.94,.93,.88)),smoothstep(.42+w,.42-w,k)); float bar=min(abs(x),abs(q-6.2)); float gl=smoothstep(w,-w,k)*smoothstep(.10-w,.10+w,bar); s.c=mix(s.c,lin(vec3(.17,.23,.30)),gl); lamplit(s,vec2(floor(u.x/8.4),floor(u.y/10.2)),gl); }
  else if(m==107){ // a brick house: uv = windows, storeys; bricks as in 85
   vec2 f=u*vec2(8.6,10.),ew=max(fwidth(f),vec2(1e-4)); float e1=max(ew.x,ew.y),row=floor(f.y/.86); vec2 q=vec2(f.x/2.3+.5*mod(row,2.),f.y/.86),a=.5-abs(fract(q)-.5); float near0=smoothstep(.60,.12,e1),mor=max(smoothstep(.10,.04,a.x*2.3),smoothstep(.10,.04,a.y*.86))*near0,h=hash(floor(q)+3.); s.c*=mix(1.,.80+.38*h,near0)*(.84+.26*texture(noiseT,f*.013).b); s.c=mix(s.c,lin(vec3(.74,.67,.58)),mor*.55);
   vec2 z=vec2((fract(u.x)-.5)*8.6,fract(u.y)*10.-5.3),d=abs(z)-vec2(1.55,2.5); float k=max(d.x,d.y),w=max(e1,.03),up=step(0.,u.y); float sill=max(max(abs(z.x)-2.2,z.y-3.2),-z.y-3.1); s.c=mix(s.c,lin(vec3(.80,.75,.66)),smoothstep(w,-w,max(sill,-(abs(z.y)-2.5)))*up); s.c=mix(s.c,lin(vec3(.90,.88,.82)),smoothstep(.36+w,.36-w,k)*up);
-  float bar=min(abs(z.x),abs(z.y)); vec3 glass=mix(lin(vec3(.15,.21,.28)),lin(vec3(.40,.53,.63)),smoothstep(-2.5,3.,z.y+z.x*.4)*.8); s.c=mix(s.c,mix(glass,lin(vec3(.90,.88,.82)),smoothstep(.13+w,.13-w,bar)),smoothstep(w,-w,k)*up); }
- else if(m==108){ s.c*=.88+.14*texture(noiseT,s.p.xz*.021).g+.05*texture(noiseT,s.p.xz*.11).r; s.glow=.30; s.wrap=.2; }       // a ceiling in the open air: some of the light that stands and field throw back, in its own colour
+  float bar=min(abs(z.x),abs(z.y)); vec3 glass=mix(lin(vec3(.15,.21,.28)),lin(vec3(.40,.53,.63)),smoothstep(-2.5,3.,z.y+z.x*.4)*.8); s.c=mix(s.c,mix(glass,lin(vec3(.90,.88,.82)),smoothstep(.13+w,.13-w,bar)),smoothstep(w,-w,k)*up); lamplit(s,floor(u),smoothstep(w,-w,k)*up*smoothstep(.13-w,.13+w,bar)); }
+ else if(m==108){ s.c*=.88+.14*texture(noiseT,s.p.xz*.021).g+.05*texture(noiseT,s.p.xz*.11).r; s.glow=night>.5?.06:.30; s.wrap=.2; }       // a ceiling in the open air: some of the light that stands and field throw back, in its own colour
  " + Emblems.FlagGlsl + @" else if(m==105){ vec2 q=u/5.,a=abs(fract(q)-.5),w=max(fwidth(q),vec2(1e-4)); float bar=max(max(smoothstep(.055+w.x,.03,.5-a.x),smoothstep(.055+w.y,.03,.5-a.y)),smoothstep(.05+w.x,.02,abs(fract(q.x+q.y)-.5)*.7)); cover=mix(bar,.35,smoothstep(.3,.8,max(w.x,w.y))); s.wrap=.6; }
 }
 ";

@@ -27,7 +27,7 @@ namespace RbiSeason.App
 
         public void After()
         {
-            Ballpark.Fen = (m.Park is FenwayGround); Ballpark.Now = ParkModel.Here(m.Park as Grounds); v.Bat.Update(); moves.Step(); state.Read(); frames++; bool shown = !m.Ppu.NoDraw; BatView.Scene s = v.Bat.Now; Look want = Look.None; int view = v.Tap.View;
+            Ballpark.Fen = (m.Park is FenwayGround); Ballpark.AtNight = game != null && game.Set.Night && Hours.Lights(m.Park as Grounds); Ballpark.Now = ParkModel.Here(m.Park as Grounds); v.Bat.Update(); moves.Step(); state.Read(); frames++; bool shown = !m.Ppu.NoDraw; BatView.Scene s = v.Bat.Now; Look want = Look.None; int view = v.Tap.View;
             // The first picture or two after a cut come without figures; the console's own figures decide when the new view begins.
             if (s == BatView.Scene.Batting) want = view == 1 && v.Tap.Visible || look == Look.Bat && dark == 0 || ++waiting > 12 ? Look.Bat : Look.None; else if (s == BatView.Scene.Field) want = view == 2 || ++waiting > 12 ? Look.Field : Look.None; else if (s == BatView.Scene.Board) want = Look.Board; else if (s == BatView.Scene.Other) want = Look.Other;
             if (want == Look.None) dark++; else { waiting = 0; if (want != look || dark > 60) { look = want; since = 0; camOn = false; } else since++; dark = 0; }
@@ -61,7 +61,7 @@ namespace RbiSeason.App
 
         public void Draw(int w, int h)
         {
-            Ballpark.Fen = (m.Park is FenwayGround); Kit3 k = app.Kit; Ballpark.Now = ParkModel.Of(k.Draw, m.Park as Grounds); Emblems.Ready(app, game, state, k.Draw); Jersey.Ready(app, game, state, k.Draw, roll, m); app.BindOut(w, h); Gl.glDisable(Gl.SCISSOR_TEST); Gl.glClearColor(0, 0, 0, 1); Gl.glClear(Gl.COLOR); if (w < 16 || h < 16) return; k.Draw.Time = (float)(frames % 216000 / Machine.Fps); aspect = w / (double)h;
+            Ballpark.Fen = (m.Park is FenwayGround); Ballpark.AtNight = game != null && game.Set.Night && Hours.Lights(m.Park as Grounds); Kit3 k = app.Kit; Ballpark.Now = ParkModel.Of(k.Draw, m.Park as Grounds); Emblems.Ready(app, game, state, k.Draw); Jersey.Ready(app, game, state, k.Draw, roll, m); app.BindOut(w, h); Gl.glDisable(Gl.SCISSOR_TEST); Gl.glClearColor(0, 0, 0, 1); Gl.glClear(Gl.COLOR); if (w < 16 || h < 16) return; k.Draw.Time = (float)(frames % 216000 / Machine.Fps); aspect = w / (double)h;
             if (look == Look.None) return; bool live = dark == 0;
             bool way = flight.On && flight.Frame > 0; if (way) Flying(k, w, h); else if (look == Look.Bat) Batting(k, w, h, live || !built); else if (look == Look.Field) Field(k, w, h, live || !built); else if (look == Look.Board) Board(k, w, h); else Stage(k, w, h); built = true;
             k.Over.Vignette(w, h, .16f); if (way ? flight.Old > 0 : look == Look.Bat) Windows(k, w, h); if (look == Look.Other) Console(k, w, h);
@@ -93,17 +93,14 @@ namespace RbiSeason.App
             if (Bullpens && s == main && men != nine.Men) { pens.Place(m.Park, Ballpark.Now as ParkModel); bool way = flight.On && flight.Frame > 0; pens.Name(roll); pens.Add(k.Body, s, state, way ? 1 + (Sight.FieldMan - 1) * flight.Way : look == Look.Bat ? 1 : Sight.FieldMan, (int)(frames % 1000000)); }
         }
 
-        // The near hitting view shows nothing of the park. So in every park but the cartridge's own, when a new man comes up, it begins as the wide one and glides to its own place, before the first pitch can come.
-        const int Holds = 34, Glides = 28; int opened = 999; string upNow = ""; double wallOn; readonly Shot wallShot = new Shot();       // opened: frames since a new man came up; wallOn: how much of the scoreboard on the wall the left window shows
-        /// <summary>How near the hitting camera is: 0 the wide view, 1 the near one.</summary>
-        double Nearness { get { if (app.Cfg.Int("batcam", 0) != 1) return 0; double t = Math.Max(0, Math.Min(1, (opened - Holds) / (double)Glides)); return t * t * (3 - 2 * t); } }
-        double[] Rect() { double n = Nearness; double[] a = Sight.BatRect(aspect, n >= 1); if (n <= 0 || n >= 1) return a; double[] b = Sight.BatRect(aspect, true); for (int i = 0; i < 4; i++) a[i] += (b[i] - a[i]) * n; return a; }
+        double wallOn; readonly Shot wallShot = new Shot();       // wallOn: how much of the scoreboard on the wall the left window shows
+        /// <summary>The hitting camera as chosen, wide or near, from the first picture of every batter on.</summary>
+        double[] Rect() { return Sight.BatRect(aspect, app.Cfg.Int("batcam", 0) == 1); }
         /// <summary>Once per frame of the hitting view. The left window goes away where the wide view shows the scoreboard behind it; in the near view it shows that scoreboard. Only while nobody is on second or third.</summary>
         bool Opening()
         {
-            if (since == 0) { string who = state.Half + "." + state.BatterNo; opened = m.Park != null && who != upNow ? 0 : 999; upNow = who; } else if (opened < 999) opened += m.Ram[0x22] == 8 || m.Ram[0x22] == 9 ? 6 : 1;
             bool fen = m.Park is FenwayGround, empty = m.Park != null && !state.On[1] && !state.On[2]; if (empty) foreach (Man q in moves.Now) if (q.Kind == SpriteKind.Runner && q.Pane == BatCam.Pane.Left) empty = false; bool near = app.Cfg.Int("batcam", 0) == 1; double want = fen && empty && near ? 1 : 0; wallOn = since == 0 ? want : Math.Max(0, Math.Min(1, wallOn + Math.Max(-.08, Math.Min(.06, want - wallOn))));
-            bool away = empty && (fen && !near || near && opened < Holds + Glides / 2); if (since == 0) veil[0] = away ? 1 : 0; return away;
+            bool away = empty && fen && !near; if (since == 0) veil[0] = away ? 1 : 0; return away;
         }
 
         void Batting(Kit3 k, int w, int h, bool live)
@@ -175,7 +172,7 @@ namespace RbiSeason.App
         }
         void Console(Kit3 k, int w, int h)
         {
-            double ar = app.Cfg.Bool("square", false) ? 256 / 224.0 : 4 / 3.0; float[] b = Canvas.Fit(w, h, 224 * ar / .86, 224 / .86); float bw = b[2] * .86f, bh = b[3] * .86f, x = (float)Math.Round((w - bw) / 2), y = (float)Math.Round((h - bh) / 2), f = Math.Max(2, h / 270f);
+            double ar = PlayScreen.Shape(app.Cfg) == 1 ? 256 / 224.0 : 4 / 3.0; float[] b = Canvas.Fit(w, h, 224 * ar / .86, 224 / .86); float bw = b[2] * .86f, bh = b[3] * .86f, x = (float)Math.Round((w - bw) / 2), y = (float)Math.Round((h - bh) / 2), f = Math.Max(2, h / 270f);
             k.Over.Box(w, h, x - f, y - f + bh * .012f, bw + 2 * f, bh + 2 * f, f * 2, bh * .05f, 0x000000, .6f); k.Over.Box(w, h, x - f, y - f, bw + 2 * f, bh + 2 * f, f, 1, 0xF6F1E2, 1); app.NesPicture(m.Ppu); Gl.glDisable(Gl.BLEND); app.Ui.Crop(app.NesTex, x, y, bw, bh, w, h, 256, 240, 0, 8 / 240f, 1, 232 / 240f, 0);
         }
 

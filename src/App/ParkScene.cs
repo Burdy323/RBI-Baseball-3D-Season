@@ -31,7 +31,11 @@ namespace RbiSeason.App
             else { SkyTop = 0x3373D1; SkyMid = 0x5CA1EB; SkyLow = 0xCCE6F7; Clouds = .5; Haze = 0xCFE2EE; HazeThick = .15; }
         }
         /// <summary>For Modern: gives a picture the light of the running park.</summary>
-        public static void Shine(Shot s) { ParkModel p = Now; s.SunRgb = p == null ? 0xFFF3D8 : p.SunRgb; s.SkyRgb = p == null ? 0xBFD9FF : p.SkyShade; s.GroundRgb = p == null ? 0x8FA36A : p.GroundShade; if (p == null) return; s.Sun = p.SunFrom; s.SunLevel = (float)p.SunLight; s.SkyLevel = (float)p.SkyLight; }
+        public static void Shine(Shot s) { ParkModel p = Now; s.SunRgb = p == null ? 0xFFF3D8 : p.SunRgb; s.SkyRgb = p == null ? 0xBFD9FF : p.SkyShade; s.GroundRgb = p == null ? 0x8FA36A : p.GroundShade; if (p != null) { s.Sun = p.SunFrom; s.SunLevel = (float)p.SunLight; s.SkyLevel = (float)p.SkyLight; } s.Clear = 0x7DB9EE; if (!Floodlit) return;
+            // the floodlights: white, from high up behind home plate; the light that comes from everywhere is that of all the other towers and of the lit grass
+            s.Sun = new Vec(-.30, .88, -.34); s.SunRgb = 0xF6F8FF; s.SunLevel = .84f; s.SkyRgb = 0xC4CEE6; s.SkyLevel = .40f; s.Clear = 0x080B16; }
+        /// <summary>A night game under the open sky (a closed roof keeps its own light).</summary>
+        public static bool Floodlit { get { return AtNight && (Now == null || Now.roofed == null); } }
 
         void Pack()
         {

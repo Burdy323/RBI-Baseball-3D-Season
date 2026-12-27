@@ -10,7 +10,7 @@ namespace RbiSeason.App
         {
             double t = app.Time * .05, turn = Math.Sin(t) * 16, up = 30 + Math.Sin(t * .7 + 1) * 4; Vec eye = new Vec(Math.Sin(t * .5) * 24, up, -58), dir = Mat.Dir(Mat.Yaw(turn), new Vec(0, -.10, 1)).Unit;
             l.Eye = eye; l.Look = dir; l.Focus = new Vec(0, 0, 130); l.Reach = 260; l.Clip = Look(eye, dir, .42, w / (double)h, 8, 1500);
-            app.Kit.Draw.Time = (float)app.Time; s.Items.Clear(); s.Actors.Clear(); s.Puffs.Clear(); s.X = s.Y = 0; s.W = w; s.H = h; s.Lens = l; s.Alpha = light; g.Cheer = .12f; app.BindOut(w, h); Gl.glClearColor(.02f, .03f, .07f, 1); Gl.glClear(Gl.COLOR); Ballpark.Fen = false; Ballpark.Now = null; app.Kit.Park.Add(s, g); app.Kit.Draw.Draw(s, w, h);
+            app.Kit.Draw.Time = (float)app.Time; s.Items.Clear(); s.Actors.Clear(); s.Puffs.Clear(); s.X = s.Y = 0; s.W = w; s.H = h; s.Lens = l; s.Alpha = light; g.Cheer = .12f; app.BindOut(w, h); Gl.glClearColor(.02f, .03f, .07f, 1); Gl.glClear(Gl.COLOR); Ballpark.Fen = Ballpark.AtNight = false; Ballpark.Now = null; app.Kit.Park.Add(s, g); app.Kit.Draw.Draw(s, w, h);
         }
         /// <summary>Free perspective camera; tan: half the picture's height at distance 1.</summary>
         public static float[] Look(Vec eye, Vec dir, double tan, double aspect, double near, double far)

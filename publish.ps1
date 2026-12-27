@@ -66,4 +66,9 @@ foreach ($h in @($a.Text -split "`n" | Where-Object { $_ })) {
     $x = $by[$h]; $b = [IO.File]::ReadAllBytes($x.File); Write-Host ('Sending {0} ({1:N1} MB) ...' -f $x.Path, ($b.Length / 1MB)); $a = Send-Relay 'PUT' "/update/$h" $b; if ($a.Status -ne 200) { Stop-Here "The relay did not take $($x.Path): $($a.Status) $($a.Text)", 'Your friends still have the old version.' }
 }
 $a = Send-Relay 'POST' '/update/finish' $null; if ($a.Status -ne 200) { Stop-Here "The relay could not finish: $($a.Status) $($a.Text)", 'Your friends still have the old version.' }
-Write-Host ''; Write-Host "Version $number is published. Your friends' programs fetch it the next time they are at the title page." -ForegroundColor Green; Write-Host ''; exit 0
+Write-Host ''; Write-Host "Version $number is published. Your friends' programs fetch it the next time they are at the title page." -ForegroundColor Green
+
+# ---- GitHub: source and data, for the Mac version. The release above counts even if this does not work
+& (Join-Path $here 'github.ps1') -Notes $Notes
+if ($LASTEXITCODE -ne 0) { Write-Host 'Your friends have the new version, but GitHub does not. To try again:  powershell -ExecutionPolicy Bypass -File github.ps1' -ForegroundColor Yellow }
+Write-Host ''; exit 0

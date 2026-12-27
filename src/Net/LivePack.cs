@@ -13,7 +13,7 @@ namespace RbiSeason.Net
 
         public void Save(BinaryWriter w)
         {
-            CartSetup c = Cart; w.Write(Version); w.Write((short)(c.Lg != null ? c.Lg.Year : Year)); w.Write(ParkCode != "" || c.Park == null ? ParkCode ?? "" : c.Park.Code); w.Write((byte)HostSide); w.Write(Session); w.Write(Cut(Title, 40));
+            CartSetup c = Cart; w.Write(Version); w.Write((short)(c.Lg != null ? c.Lg.Key : Year)); w.Write(ParkCode != "" || c.Park == null ? ParkCode ?? "" : c.Park.Code); w.Write((byte)HostSide); w.Write(Session); w.Write(Cut(Title, 40));
             w.Write((byte)((c.DH ? 1 : 0) | (c.Mercy ? 2 : 0) | (c.Post ? 4 : 0) | (c.Season ? 8 : 0) | (c.SeasonBat != null ? 16 : 0) | (c.SeasonPit != null ? 32 : 0) | (c.Smart ? 64 : 0))); w.Write((byte)c.Difficulty); w.Write(c.Seed);
             for (int t = 0; t < 2; t++) { w.Write((byte)c.Team[t]); c.Nine[t].Save(w); w.Write((short)c.Starter[t]); Men(w, c.Bench[t]); Men(w, c.Pen[t]); w.Write((short)c.Helper[t]); }
             List<int> l = Dressed(c); if (c.SeasonBat != null) foreach (int p in l) c.SeasonBat(p).Save(w); if (c.SeasonPit != null) foreach (int p in l) c.SeasonPit(p).Save(w);
@@ -34,7 +34,7 @@ namespace RbiSeason.Net
         /// </summary>
         public static LiveSetup Load(BinaryReader r, Func<int, League> open)
         {
-            LiveSetup s = new LiveSetup(); if (r.ReadByte() != Version) throw Bad(); s.Year = r.ReadInt16(); if (s.Year != 1986 && s.Year != 1987) throw Bad(); s.ParkCode = Word(r, 3); foreach (char q in s.ParkCode) if (q < 'A' || q > 'Z') throw Bad(); s.HostSide = r.ReadByte(); if (s.HostSide > 1) throw Bad(); s.Session = r.ReadUInt32(); s.Title = Word(r, 40);
+            LiveSetup s = new LiveSetup(); if (r.ReadByte() != Version) throw Bad(); s.Year = r.ReadInt16(); if (s.Year < 1986) throw Bad(); s.ParkCode = Word(r, 3); foreach (char q in s.ParkCode) if (q < 'A' || q > 'Z') throw Bad(); s.HostSide = r.ReadByte(); if (s.HostSide > 1) throw Bad(); s.Session = r.ReadUInt32(); s.Title = Word(r, 40);
             CartSetup c = s.Cart = new CartSetup(); League lg = c.Lg = open(s.Year); if (lg == null) throw Bad(); int f = r.ReadByte(); c.DH = (f & 1) != 0; c.Mercy = (f & 2) != 0; c.Post = (f & 4) != 0; c.Season = (f & 8) != 0; c.Smart = (f & 64) != 0; c.Difficulty = r.ReadByte(); if (c.Difficulty > 3) throw Bad(); c.Seed = r.ReadInt32(); if (c.Seed == 0) throw Bad();      // 0 would be another game on each PC
             for (int t = 0; t < 2; t++)
             {

@@ -191,7 +191,7 @@ namespace RbiSeason.Game
             // sacrifice bunt
             bool bunt = outs < 2 && (on[0] != null || on[1] != null) && on[2] == null;
             if (bunt) bunt = b.IsPitcher ? Chance(.68) : outs == 0 && Chance(Math.Abs(box.Runs[0] - box.Runs[1]) <= 2 ? (inning >= 7 ? 5 : 2.8) * Math.Max(0, .064 - b.BatRate[3] - b.BatRate[5] * .5) : 0);
-            if (bunt) { bl.SH++; if (on[1] != null) { on[2] = on[1]; on[1] = null; } if (on[0] != null) { on[1] = on[0]; on[0] = null; } Out(fld, 1); return; }
+            if (bunt) { Thrown(who, fld.Pitcher, pl.BF, 8); bl.SH++; if (on[1] != null) { on[2] = on[1]; on[1] = null; } if (on[0] != null) { on[1] = on[0]; on[0] = null; } Out(fld, 1); return; }
 
             double[] w = new double[8]; double sum = 0, pf = lg.Teams[box.Home].ParkFactor, tired = fld.Starter ? Math.Max(0, fld.BF - 24) * .011 + fld.Short * .07 : Math.Max(0, fld.BF - 9) * .02;
             bool same = b.Bats != 'S' && b.Bats == p.Throws;
@@ -201,7 +201,7 @@ namespace RbiSeason.Game
             w[3] *= hrf; w[4] *= hit; w[5] *= hit; w[6] *= hit;
             for (int i = 0; i < 8; i++) sum += w[i];
             double roll = rng.NextDouble() * sum; int o = 0; while (o < 7 && (roll -= w[o]) > 0) o++;
-            Runner me = new Runner { Who = who, Pitcher = fld.Pitcher, Earned = true };
+            Runner me = new Runner { Who = who, Pitcher = fld.Pitcher, Earned = true }; Thrown(who, fld.Pitcher, pl.BF, o);
             switch (o)
             {
                 case 0: bl.AB++; bl.SO++; pl.SO++; Out(fld, 1); return;
@@ -218,6 +218,13 @@ namespace RbiSeason.Game
                 case 6: Single(bl, pl, me, who); return;
                 default: InPlayOut(bl, pl, me, who, fld); return;
             }
+        }
+        static readonly int[] Deep = { 0, 1, 1, 2, 2, 3, 3, 4 }, Short = { 0, 0, 1, 2, 2, 3, 4, 5 };
+        /// <summary>How many pitches this trip took. It has a chance of its own, made from who and when, so that the game itself comes out the same as before pitches were counted.</summary>
+        void Thrown(int who, int pitcher, int nth, int how)
+        {
+            uint h = unchecked((uint)(who * 7919 + pitcher * 104729 + nth * 31337 + inning * 613 + box.Day * 97) * 2654435761u); int k = (int)(h >> 29), n = how == 0 ? 3 + Deep[k] : how == 1 ? 4 + Deep[k] : how == 8 ? 1 + k / 4 : 1 + Short[k];
+            box.Batter(half, who, 0, Pos.DH).Pitches += n; box.Pitcher(1 - half, pitcher).Pitches += n;
         }
         double Spd(Runner r) { return lg.Players[r.Who].Speed; }
         void Hit(BatLine bl, PitLine pl) { bl.AB++; bl.H++; pl.H++; box.Hits[half]++; }

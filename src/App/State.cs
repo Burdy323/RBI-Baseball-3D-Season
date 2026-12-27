@@ -35,6 +35,8 @@ namespace RbiSeason.App
         public readonly string[] Nick = { "", "" };      // MARINERS; the city for the untouched cartridge
         public bool Finished { get { return game != null && game.Finished; } }      // our own result box stands on the screen
         public bool BigDiamond;                          // field view: the cartridge shows its base diamond, which it does while the ball is far from the infield
+        /// <summary>CON POW SPD and VEL BRK STA with their numbers, null: not one of our games.</summary>
+        public string[] BatterMarks, PitcherMarks;
         public string BatterFirst = "", PitcherFirst = "";       // first names in our games, otherwise empty
         public string MenuTail(int i) { return i >= 0 && i < tail.Length ? tail[i] : ""; }      // season numbers beside the hand in our games
         public readonly int[] Way = new int[4];          // field view: runners between the bases, from home, first, second, third: 0 nobody, 1 in the first half, 2 in the second
@@ -71,7 +73,7 @@ namespace RbiSeason.App
             int k = game != null ? 256 : (ram[0x116] & 15) << 4 | ram[0x117] & 15; if (k == clubKey) return; clubKey = k;
             for (int t = 0; t < 2; t++)
             {
-                int slot = ram[0x116 + t] & 15; if (game != null) { Team q = game.Set.Lg.Teams[game.Set.Team[t]]; Club[t] = q.Abbr; ClubName[t] = q.FullName.ToUpperInvariant(); Nick[t] = q.Nick.ToUpperInvariant(); slot = t; } else { Club[t] = slot < 10 ? Two[slot] : ""; ClubName[t] = Nick[t] = slot < 10 ? City[slot] : ""; }
+                int slot = ram[0x116 + t] & 15; if (game != null) { Team q = game.Set.Lg.Teams[game.Set.Team[t]]; Club[t] = q.Abbr; ClubName[t] = q.FullName.ToUpperInvariant(); Nick[t] = q.Nick.ToUpperInvariant(); slot = t; } else if (Custom.Running != null && Custom.Running.Problem == "" && slot < 10) { string[] q = Custom.Running.Club[slot]; Club[t] = q[2]; ClubName[t] = (q[0] + " " + q[1]).ToUpperInvariant(); Nick[t] = q[1].ToUpperInvariant(); } else { Club[t] = slot < 10 ? Two[slot] : ""; ClubName[t] = Nick[t] = slot < 10 ? City[slot] : ""; }
                 if (slot < 10) { Rgb1[t] = Ppu.Rgb[m.Cart.Prg[Uniforms + slot * 3] & 63]; Rgb2[t] = Ppu.Rgb[m.Cart.Prg[Uniforms + slot * 3 + 2] & 63]; }
             }
         }
@@ -130,12 +132,13 @@ namespace RbiSeason.App
             bool away = v.Bat.AwayBats; int a = away ? 0 : 24, b = away ? 1 : 24, p = away ? 24 : 1; Half = away ? 0 : 1;
             if (v.Bat.Score.Shown && T(14, a + 5) < 10) { Inning = T(14, a + 4) < 10 ? T(14, a + 4) * 10 + T(14, a + 5) : T(14, a + 5); for (int t = 0; t < 2; t++) if (T(15 + t, a + 5) < 10) Runs[t] = Number(15 + t, a + 4); }
             if (v.Bat.Count.Shown && T(18, a + 5) < 10) { Balls = T(18, a + 5); Strikes = T(19, a + 5); Outs = T(20, a + 5); }
-            int side = away ? 0 : 1, tag = T(24, b); if (tag > 0x42 && tag < 0x4C) { BatterNo = tag - 0x42; bool ch = Spell(ref name, 24 * 32 + b + 1, 6); int w = game == null ? -1 : game.CurBatter[side]; if (ch || w != batWho) { batWho = w; int who = Who(w, side, false, name.Text, 24 * 32 + b + 1, ref Batter, ref BatterFirst); BatterPos = who < 0 ? -1 : At(side, who); } }
+            int side = away ? 0 : 1, tag = T(24, b); if (tag > 0x42 && tag < 0x4C) { BatterNo = tag - 0x42; bool ch = Spell(ref name, 24 * 32 + b + 1, 6); int w = game == null ? -1 : game.CurBatter[side]; if (ch || w != batWho) { batWho = w; int who = Who(w, side, false, name.Text, 24 * 32 + b + 1, ref Batter, ref BatterFirst); BatterMarks = Marks(who); BatterPos = who < 0 ? -1 : At(side, who); } }
             if (T(26, b + 3) < 10) { if (Spell(ref avg, 26 * 32 + b + 3, 3)) dotted = "." + avg.Text; BatterAvg = dotted; Spell(ref hr, 27 * 32 + b + 3, 2); BatterHr = hr.Text; } else if (T(26, b + 3) >= 0x80) BatterAvg = BatterHr = "";
-            if (T(24, p) == 0x42) { bool ch = Spell(ref pname, 24 * 32 + p + 1, 6); int w = game == null ? -1 : game.CurPitcher[1 - side]; if (ch || w != pitWho) { pitWho = w; Who(w, 1 - side, true, pname.Text, 24 * 32 + p + 1, ref Pitcher, ref PitcherFirst); } if (T(26, p + 3) < 10) { Spell(ref era, 26 * 32 + p + 3, 4); PitcherEra = era.Text; } }
+            if (T(24, p) == 0x42) { bool ch = Spell(ref pname, 24 * 32 + p + 1, 6); int w = game == null ? -1 : game.CurPitcher[1 - side]; if (ch || w != pitWho) { pitWho = w; PitcherMarks = Marks(Who(w, 1 - side, true, pname.Text, 24 * 32 + p + 1, ref Pitcher, ref PitcherFirst)); } if (T(26, p + 3) < 10) { Spell(ref era, 26 * 32 + p + 3, 4); PitcherEra = era.Text; } }
             if (v.Bat.Speed.Shown) { Spell(ref mph, 12 * 32 + 14, 3); Speed = mph.Text; } else Speed = ""; if (v.Bat.Call.Shown) { Spell(ref call, 14 * 32 + 12, 8); Call = call.Text; } else Call = "";
             if (v.Bat.Hitters.Shown) Open(v.Bat.Hitters, side); else if (v.Bat.Relief.Shown) Open(v.Bat.Relief, 1 - side); else Close();
         }
+        string[] Marks(int who) { if (who < 0 || game == null) return null; Player q = game.Set.Lg.Players[who]; string[] a = Squad.Labels(q), b = Squad.Marks(q); return new string[] { a[0], a[1], a[2], b[0], b[1], b[2] }; }
         int Number(int row, int col) { int t = T(row, col); return (t < 10 ? t * 10 : 0) + T(row, col + 1); }
 
         /// <summary>The man behind a six-letter name: his real name when the tiles are those of his card, otherwise the letters as they stand. now: the man the game's record keeper has at work, tried first (he follows a frame after the tiles).</summary>

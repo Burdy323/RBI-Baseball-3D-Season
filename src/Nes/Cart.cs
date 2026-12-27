@@ -66,6 +66,8 @@ namespace RbiSeason.Nes
         /// <summary>PRG file offset currently mapped at a CPU address.</summary>
         public int PrgOffset(int addr) { return PrgMap[(addr >> 13) & 3] + (addr & 0x1FFF); }
 
+        /// <summary>The mapper's select register, then its eight bank registers as they were written.</summary>
+        public byte[] Registers() { byte[] b = new byte[9]; b[0] = (byte)select; for (int i = 0; i < 8; i++) b[1 + i] = (byte)reg[i]; return b; }
         public void Save(BinaryWriter w) { w.Write(select); for (int i = 0; i < 8; i++) w.Write(reg[i]); }
         public void Load(BinaryReader r) { select = Machine.Num(r, 0, 7); for (int i = 0; i < 8; i++) reg[i] = Machine.Num(r, 0, 63); Remap(); }
     }

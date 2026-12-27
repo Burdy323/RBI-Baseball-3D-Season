@@ -35,6 +35,8 @@ namespace RbiSeason.Nes
         /// <summary>Fast-forward: keep timing, scrolling and sprite-zero hits exact but do not produce pixels.</summary>
         public bool NoDraw; bool hot;
 
+        /// <summary>The next write to $2005 or $2006 is the second one.</summary>
+        public bool Second { get { return w; } }
         public Ppu(Machine m) { nes = m; }
 
         public void Reset() { Ctrl = Mask = Status = OamAddr = V = T = FineX = 0; w = false; Scanline = 241; Dot = 0; odd = false; }

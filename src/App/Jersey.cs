@@ -206,6 +206,7 @@ namespace RbiSeason.App
         /// </summary>
         static void Cartridge(Job j, App app, byte[] prg, int a, int b, string path, Roll roll)
         {
+            Custom u = Custom.Running; if (u != null && u.Problem == "") { Theirs(j, u.Open(), a, b, path, roll); return; }
             if (real == null) real = new League[] { app.OpenLeague(1986), app.OpenLeague(1987) }; Numbers n = Open(path); int[,] plays = new int[2, 10]; int[] team = { a, b }; for (int t = 0; t < 2; t++)
             {
                 string code = Two[team[t]]; j.Club[t] = code; int year = team[t] < 2 || team[t] == 4 || team[t] == 5 ? 1986 : 1987; if (t == 1 || j.Year == 0) j.Year = year; j.ClubYear[t] = year; Player[] p = new Player[16]; HashSet<string> taken = Numbers.Gone(code, new string[0]); for (int s = 0; s < 16; s++)
@@ -214,6 +215,16 @@ namespace RbiSeason.App
                 }
                 for (int s = 0; s < 16; s++) if (j.There[t * 16 + s] && j.Number[t * 16 + s] == null) { string v = Numbers.Free(p[s] != null ? p[s].Id : j.Name[t * 16 + s], s > 11, taken); taken.Add(v); j.Number[t * 16 + s] = v; }
                 Apart(j, t, p, taken, true); Places(p, plays, t);
+            }
+            roll.Plays = plays;
+        }
+        /// <summary>A custom cartridge that runs as it is: its teams are known as a league.</summary>
+        static void Theirs(Job j, League lg, int a, int b, string path, Roll roll)
+        {
+            Numbers n = Open(path); int[,] plays = new int[2, 10]; int[] team = { a, b }; j.Year = lg.Year; for (int t = 0; t < 2; t++)
+            {
+                Team c = lg.Teams[team[t]]; j.Club[t] = c.Code; j.ClubYear[t] = lg.Year; Dictionary<int, string> no = n.Club(lg.Year, c); Player[] p = c.Roster.ToArray(); HashSet<string> taken = Numbers.Gone(c.Code, no.Values);
+                for (int s = 0; s < 16; s++) { int i = t * 16 + s; string v; j.There[i] = true; j.Tone[i] = Tones.Of(Skins(path), p[s].Id); j.Name[i] = Sewn(p[s], c.Code, c.Roster); j.Number[i] = no.TryGetValue(p[s].Index, out v) ? v : Numbers.Free(p[s].Id, s > 11, taken); taken.Add(j.Number[i]); } Apart(j, t, p, taken, true); Places(p, plays, t);
             }
             roll.Plays = plays;
         }

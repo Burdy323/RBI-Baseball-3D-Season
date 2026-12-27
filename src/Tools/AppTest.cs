@@ -14,7 +14,7 @@ namespace RbiSeason.App
     /// <summary>Test build only: drives the real screens from a script, off-screen, and saves pictures.</summary>
     sealed partial class App
     {
-        string TestDir = "";
+        string TestDir = ""; public static string TestRow;
         public bool ForceFast; int tw = 1280, th = 720;
         bool RunTests(string[] a)
         {
@@ -35,6 +35,8 @@ namespace RbiSeason.App
                     case "until": { PlayScreen ps = Top as PlayScreen; int st = int.Parse(v, NumberStyles.HexNumber), lim = 60000; if (p.Length > 2) lim = 6000; while (lim-- > 0 && (ps = Top as PlayScreen) != null && ps.TestState != st) { if (p.Length > 2) In.Script1 = lim % 40 < 5 ? (Pad)int.Parse(p[2]) : Pad.None; Step(tw, th); } if (p.Length > 2) In.Script1 = Pad.None; continue; }
                     case "shot": Step(tw, th); Shoot(Path.Combine(dir, v + ".png")); continue; case "time": { System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew(); int c = int.Parse(v); for (int i = 0; i < c; i++) { Step(tw, th); if (i % 8 == 7) glFinish(); } glFinish(); Console.WriteLine("frame time " + (sw.Elapsed.TotalMilliseconds / c).ToString("0.00") + " ms on " + Top.GetType().Name); continue; }
                     case "size": tw = int.Parse(v); th = int.Parse(p[2]); shot.Dispose(); shot = new Gl.Target(tw, th, 1, true, false); continue; case "fig": foreach (Figure g in ((PlayScreen)Top).TestTap.Shown) if (g.Kind.ToString() == v && g.Pieces.Length > 0) { StringBuilder o = new StringBuilder(v + " " + g.Pic.Width + "x" + g.Pic.Height + ":"); foreach (Piece q in g.Pieces) o.Append(" " + q.Chr.ToString("X") + (q.FlipX ? "x" : "") + "," + q.DX + "," + q.DY + "," + q.Pal); Console.WriteLine(o); } continue;
+                    case "wait": { double end = In.Now + double.Parse(v, CultureInfo.InvariantCulture); while (In.Now < end) { Step(tw, th); System.Threading.Thread.Sleep(12); } continue; }
+                    case "go": { int lim = 30; string want = v; In.ScriptNav.Up = false; while (lim-- > 0 && TestRow != null && !TestRow.StartsWith(want)) { In.ScriptNav.Down = true; Step(tw, th); } Console.WriteLine("row " + TestRow); continue; }
                     case "deep": { PlayScreen ps; int y = int.Parse(v), lim = 40000; while (lim-- > 0 && (ps = Top as PlayScreen) != null && !(ps.TestState == 0x0A && FieldMap.CamY(ps.TestRam) >= y)) Step(tw, th); continue; }
                     case "ram8": { PlayScreen ps; int ad = int.Parse(v, NumberStyles.HexNumber), want = int.Parse(p[2], NumberStyles.HexNumber), lim = 60000; while (lim-- > 0 && (ps = Top as PlayScreen) != null && ps.TestRam[ad] != want) Step(tw, th); Console.WriteLine("ram " + v + "=" + p[2] + ", steps left " + lim); continue; }
                     case "over": { PlayScreen ps; int lim = 14000; while (lim-- > 0 && (ps = Top as PlayScreen) != null && ps.TestRam[0x8E] == 0) Step(tw, th); Console.WriteLine("game decided, steps left " + lim); continue; }

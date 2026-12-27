@@ -4,8 +4,8 @@ using System.IO;
 
 namespace RbiSeason.Game
 {
-    public sealed class BatEntry { public int Player, Order; public Pos At; public BatLine Line = new BatLine(); }
-    public sealed class PitEntry { public int Player; public PitLine Line = new PitLine(); public char Dec = ' '; }   // W, L, S or blank
+    public sealed class BatEntry { public int Player, Order, Pitches; public Pos At; public BatLine Line = new BatLine(); }
+    public sealed class PitEntry { public int Player; public PitLine Line = new PitLine(); public char Dec = ' '; public int Pitches; }   // W, L, S or blank. Pitches: seen by the batter, thrown by the pitcher
 
     /// <summary>Everything kept about a finished (or running) game.</summary>
     public sealed class BoxScore
@@ -16,6 +16,9 @@ namespace RbiSeason.Game
         public readonly List<int>[] Line = { new List<int>(), new List<int>() };   // runs per inning, -1 = did not bat
         public readonly List<BatEntry>[] Bat = { new List<BatEntry>(), new List<BatEntry>() };
         public readonly List<PitEntry>[] Pit = { new List<PitEntry>(), new List<PitEntry>() };
+
+        /// <summary>Were the pitches of this game counted? Games of older versions have none.</summary>
+        public bool Counted { get { for (int s = 0; s < 2; s++) foreach (PitEntry e in Pit[s]) if (e.Pitches > 0) return true; return false; } }
 
         public int TeamOf(int side) { return side == 0 ? Away : Home; }
         public int WinnerSide { get { return Runs[0] > Runs[1] ? 0 : 1; } }
@@ -68,22 +71,23 @@ namespace RbiSeason.Game
 
         public void Save(BinaryWriter w)
         {
-            w.Write((byte)Away); w.Write((byte)Home); w.Write((short)Day); w.Write((byte)((DH ? 1 : 0) | (Arcade ? 2 : 0) | (Final ? 4 : 0)));
+            bool n = Counted;
+            w.Write((byte)Away); w.Write((byte)Home); w.Write((short)Day); w.Write((byte)((DH ? 1 : 0) | (Arcade ? 2 : 0) | (Final ? 4 : 0) | (n ? 8 : 0)));
             for (int s = 0; s < 2; s++)
             {
                 w.Write((byte)Runs[s]); w.Write((byte)Hits[s]); w.Write((byte)Errors[s]); w.Write((byte)Line[s].Count); foreach (int v in Line[s]) w.Write((sbyte)v);
-                w.Write((byte)Bat[s].Count); foreach (BatEntry e in Bat[s]) { w.Write((short)e.Player); w.Write((byte)e.Order); w.Write((byte)e.At); e.Line.Save(w); }
-                w.Write((byte)Pit[s].Count); foreach (PitEntry e in Pit[s]) { w.Write((short)e.Player); w.Write((byte)e.Dec); e.Line.Save(w); }
+                w.Write((byte)Bat[s].Count); foreach (BatEntry e in Bat[s]) { w.Write((short)e.Player); w.Write((byte)e.Order); w.Write((byte)e.At); e.Line.Save(w); if (n) w.Write((short)e.Pitches); }
+                w.Write((byte)Pit[s].Count); foreach (PitEntry e in Pit[s]) { w.Write((short)e.Player); w.Write((byte)e.Dec); e.Line.Save(w); if (n) w.Write((short)e.Pitches); }
             }
         }
         public static BoxScore Load(BinaryReader r)
         {
-            BoxScore b = new BoxScore(); b.Away = r.ReadByte(); b.Home = r.ReadByte(); b.Day = r.ReadInt16(); int f = r.ReadByte(); b.DH = (f & 1) != 0; b.Arcade = (f & 2) != 0; b.Final = (f & 4) != 0;
+            BoxScore b = new BoxScore(); b.Away = r.ReadByte(); b.Home = r.ReadByte(); b.Day = r.ReadInt16(); int f = r.ReadByte(); b.DH = (f & 1) != 0; b.Arcade = (f & 2) != 0; b.Final = (f & 4) != 0; bool count = (f & 8) != 0;
             for (int s = 0; s < 2; s++)
             {
                 b.Runs[s] = r.ReadByte(); b.Hits[s] = r.ReadByte(); b.Errors[s] = r.ReadByte(); int n = r.ReadByte(); while (n-- > 0) b.Line[s].Add(r.ReadSByte());
-                n = r.ReadByte(); while (n-- > 0) { BatEntry e = new BatEntry(); e.Player = r.ReadInt16(); e.Order = r.ReadByte(); e.At = (Pos)r.ReadByte(); e.Line = BatLine.Load(r); b.Bat[s].Add(e); }
-                n = r.ReadByte(); while (n-- > 0) { PitEntry e = new PitEntry(); e.Player = r.ReadInt16(); e.Dec = (char)r.ReadByte(); e.Line = PitLine.Load(r); b.Pit[s].Add(e); }
+                n = r.ReadByte(); while (n-- > 0) { BatEntry e = new BatEntry(); e.Player = r.ReadInt16(); e.Order = r.ReadByte(); e.At = (Pos)r.ReadByte(); e.Line = BatLine.Load(r); if (count) e.Pitches = r.ReadInt16(); b.Bat[s].Add(e); }
+                n = r.ReadByte(); while (n-- > 0) { PitEntry e = new PitEntry(); e.Player = r.ReadInt16(); e.Dec = (char)r.ReadByte(); e.Line = PitLine.Load(r); if (count) e.Pitches = r.ReadInt16(); b.Pit[s].Add(e); }
             }
             return b;
         }
@@ -110,8 +114,8 @@ namespace RbiSeason.Game
             if (Away > 25 || Home > 25 || Away == Home) return false; for (int s = 0; s < 2; s++)
             {
                 int sum = 0; foreach (int v in Line[s]) { if (v < -1) return false; sum += Math.Max(0, v); } if (sum != Runs[s]) return false;
-                HashSet<int> men = new HashSet<int>(); foreach (BatEntry e in Bat[s]) if (e.Player < 0 || e.Player >= players || e.Order > 9 || e.At > Pos.DH || e.At < Pos.P || !men.Add(e.Player)) return false;
-                men.Clear(); foreach (PitEntry e in Pit[s]) if (e.Player < 0 || e.Player >= players || " WLS".IndexOf(e.Dec) < 0 || !men.Add(e.Player)) return false;
+                HashSet<int> men = new HashSet<int>(); foreach (BatEntry e in Bat[s]) if (e.Player < 0 || e.Player >= players || e.Order > 9 || e.At > Pos.DH || e.At < Pos.P || e.Pitches < 0 || !men.Add(e.Player)) return false;
+                men.Clear(); foreach (PitEntry e in Pit[s]) if (e.Player < 0 || e.Player >= players || " WLS".IndexOf(e.Dec) < 0 || e.Pitches < 0 || !men.Add(e.Player)) return false;
             }
             return true;
         }

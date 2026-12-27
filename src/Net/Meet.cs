@@ -197,7 +197,7 @@ namespace RbiSeason.Net
                 if (Host) { if (Late(s, true)) return true; }
                 else
                 {
-                    int year = r.ReadUInt16(), f = r.ReadByte(); string park = Str(r, 8); uint ru = r.ReadUInt32(); int hw = r.ReadByte(), gw = r.ReadByte(); if (year < 1986 || year > 1987 || League != ((f & 8) != 0)) return false;
+                    int year = r.ReadUInt16(), f = r.ReadByte(); string park = Str(r, 8); uint ru = r.ReadUInt32(); int hw = r.ReadByte(), gw = r.ReadByte(); if (year < 1986 || year > 32000 || League != ((f & 8) != 0)) return false;
                     if (t != Table && Table != 0 && (me.Phase == Gone || me.Phase == NotNow || s.Phase == Gone)) return false;       // a table that was left does not swallow the invitation to a new one
                     if (Late(s, t == Table)) return true;
                     if (t != Table) { Table = t; me.Got = me.Bad = 0; me.Ready = false; me.Rev++; pieces = null; if (me.Live != 0 && Newest != null) Keep(Newest()); }      // the host's program was started again, or this is the first word from him

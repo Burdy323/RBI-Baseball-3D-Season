@@ -22,6 +22,8 @@ namespace RbiSeason.App
 
         /// <summary>The box score as it stands; after LiveEnd.Finished the final one, the same on both sides.</summary>
         public BoxScore Box { get { return net.Game.Box; } }
+        /// <summary>The console of the game, for a save state of its end.</summary>
+        public CartGame Played { get { return net.Game; } }
         /// <summary>The running game, packed: goes into LiveSetup.Resume when it is taken up again. FrameNo: how far it is.</summary>
         public byte[] Snapshot() { return net.Game.M.Jammed ? null : LivePack.Snapshot(net.Game); } public int FrameNo { get { return net == null ? set.ResumeFrame : net.Frame; } }
         public LiveSetup Setup { get { return set; } } public bool Simulated { get { return net.Simulated; } } public string Why { get { return net.Why; } }
@@ -43,7 +45,7 @@ namespace RbiSeason.App
         public override void Enter(App a)
         {
             base.Enter(a); PeerLink l = new PeerLink(room, other, set.Session, a.Cfg.Bool("direct", true)); net = new NetPlay(set, l, host, Fresh); net.Lines = Lines; net.Of = Of; net.Renewed = Again; lock (gate) { foreach (byte[] d in early) l.Hear(other, d); early.Clear(); link = l; } room.Busy = true;
-            if (Lines != null && set.Cart.Season) try { Matchup m = new Matchup(); m.Away = set.Cart.Team[0]; m.Home = set.Cart.Team[1]; m.Day = Lines.Today; house = CrowdSound.House(m, Lines); } catch (Exception) { house = 1; } Begin(net.Game.M);
+            light = Hours.Night(a.Cfg, net.Game.Set.Park, set.Cart.Season && Of != null ? Lines : null, Of, set.Session.GetHashCode() & 0xFFFF); net.Game.Set.Night = light; if (Lines != null && set.Cart.Season) try { Matchup m = new Matchup(); m.Away = set.Cart.Team[0]; m.Home = set.Cart.Team[1]; m.Day = Lines.Today; house = CrowdSound.House(m, Lines); } catch (Exception) { house = 1; } Begin(net.Game.M);
         }
         /// <summary>Until the first frame has run the console shows only its leftovers from being switched on: then the page stays black.</summary>
         bool drawn;
@@ -51,7 +53,7 @@ namespace RbiSeason.App
         CartGame Fresh() { return Console(A, set); }
         public static CartGame Console(App a, LiveSetup set) { set.Cart.Park = set.ParkCode == "" ? null : Sites.Of(set.ParkCode); CartGame g = new CartGame(a.Rom, set.Cart); if (g.M.Park != null) Sites.Picture(g.M, a.Park.Map, g); return g; }
         /// <summary>The game goes on from the other side's snapshot, on a new console: views, sound, stands and announcer begin with it.</summary>
-        void Again() { double h = hintUntil; Begin(net.Game.M); hintUntil = h; if (A.Top != this) A.Snd.Source = null; half = -1; if (net.Heals > 0 && !healed) { healed = true; A.Note("THE TWO CONSOLES WERE MADE EQUAL AGAIN"); } }
+        bool light; void Again() { double h = hintUntil; net.Game.Set.Night = light; Begin(net.Game.M); hintUntil = h; if (A.Top != this) A.Snd.Source = null; half = -1; if (net.Heals > 0 && !healed) { healed = true; A.Note("THE TWO CONSOLES WERE MADE EQUAL AGAIN"); } }
 
         protected override bool Live { get { return true; } } protected override bool Running { get { return !told && !net.Ended && !net.Game.Finished; } } protected override CartGame Game { get { return net.Game; } } protected override double House { get { return house; } }
         protected override bool Quiet { get { return net.Stalled > .3; } } protected override void Tick() { }
@@ -75,7 +77,7 @@ namespace RbiSeason.App
 
         public override void Frame(Canvas c, bool active)
         {
-            if (told) return; Step(active); Hud(c); if (Bare) return; if (!drawn && !net.Game.Finished) c.Rect(0, 0, 640, 360, 0xFF000000); Mark(c); if (!net.Game.Finished) { Waiting(c, active); return; } if (endAt < 0) endAt = In.Now + 1.2;
+            if (told) return; Step(active); Hud(c, active); if (Bare) return; if (!drawn && !net.Game.Finished) c.Rect(0, 0, 640, 360, 0xFF000000); Mark(c); if (!net.Game.Finished) { Waiting(c, active); return; } if (endAt < 0) endAt = In.Now + 1.2;
             BoxScore b = net.Game.Box; float y = three && A.ModernStyle ? 268 : 178; c.Rect(170, y, 300, 74, Ink.Deep | 0xFF000000); c.Box(170, y, 300, 74, Ink.Gold); c.TextC(net.Simulated ? "FINAL (SIMULATED)" : "FINAL", 320, y + 8, Ink.Gold); for (int i = 0; i < 2; i++) { Team t = set.Cart.Lg.Teams[b.TeamOf(i)]; TeamChip(c, t, 186, y + 24 + i * 15); c.Text(t.FullName.ToUpperInvariant(), 200, y + 24 + i * 15, Ink.Text); c.TextR(b.Runs[i].ToString(), 456, y + 24 + i * 15, b.WinnerSide == i ? Ink.Gold : Ink.Text); }
             c.TextC(net.Over ? "PRESS ANY BUTTON" : "COMPARING THE BOX SCORES...", 320, y + 58, Ink.Dim); if (active && net.Over && In.Now > endAt && (Nav.Any || In.Click || A.ForceFast)) { A.Snd.Ok(); Finish(LiveEnd.Finished); }
         }
@@ -96,11 +98,11 @@ namespace RbiSeason.App
 
         protected override void Menu()
         {
-            CartGame g = net.Game; bool shown = A.Cfg.Bool("netmark", true); string sim = net.HisWish && !net.Wish ? "YES, SIMULATE THE REST" : net.Wish ? "DO NOT SIMULATE THE REST" : "ASK TO SIMULATE THE REST"; List<string> o = new List<string>(new string[] { "BACK TO THE GAME", three ? "SWITCH TO THE CLASSIC VIEW" : "SWITCH TO THE 3D VIEW", sim, "CONTROLS", "SETTINGS", shown ? "HIDE THE CONNECTION MARK" : "SHOW THE CONNECTION MARK", "LEAVE THE GAME" }); if (net.HisWish && !net.Wish) o.Insert(3, "NO, PLAY ON"); bool no = o.Count == 8;
+            CartGame g = net.Game; bool shown = A.Cfg.Bool("netmark", true); string sim = net.HisWish && !net.Wish ? "YES, SIMULATE THE REST" : net.Wish ? "DO NOT SIMULATE THE REST" : "ASK TO SIMULATE THE REST"; List<string> o = new List<string>(new string[] { "BACK TO THE GAME", three ? "SWITCH TO THE CLASSIC VIEW" : "SWITCH TO THE 3D VIEW", sim, "CONTROLS", "SETTINGS", shown ? "HIDE THE CONNECTION MARK" : "SHOW THE CONNECTION MARK", "LEAVE THE GAME", "BOX SCORE AND LINEUPS" }); if (net.HisWish && !net.Wish) o.Insert(3, "NO, PLAY ON"); bool no = o.Count == 9;
             A.Push(new Ask("GAME MENU", (g.Inning < 1 ? "Before the first pitch" : (g.Half == 0 ? "Top" : "Bottom") + " of inning " + g.Inning + ", " + g.Outs + " out") + "\n" + (no ? name + " asks to simulate the rest." : net.Wish ? "Waiting for " + name + "'s answer: simulate the rest?" : name + " waits while you are here."), o.ToArray(), delegate(int r)
             {
                 if (told) return; if (no && r > 3) r--; else if (no && r == 3) { net.Ask(false); return; } if (r == 1) { three = !three; A.Cfg.Set("view3d", three); } else if (r == 2) { net.Ask(!net.Wish); if (net.Wish && !net.HisWish) A.Note(name + " HAS BEEN ASKED. THE GAME CONTINUES MEANWHILE"); }
-                else if (r == 3) A.Push(new ControlsScreen()); else if (r == 4) A.Push(new SettingsScreen()); else if (r == 5) { A.Cfg.Set("netmark", !shown); A.Cfg.Save(); }
+                else if (r == 3) A.Push(new ControlsScreen()); else if (r == 4) A.Push(new SettingsScreen()); else if (r == 7) A.Push(new BoardScreen(net.Game)); else if (r == 5) { A.Cfg.Set("netmark", !shown); A.Cfg.Save(); }
                 else if (r == 6) A.Push(new Ask("LEAVE THE GAME?", set.Cart.Season ? "The game is put aside for both of you.\nYou can continue later from this very moment." : "The game ends for both of you.", new string[] { "KEEP PLAYING", "LEAVE" }, delegate(int q) { if (q == 1 && !told) { net.Leave(); Finish(net.End); } }));
             }));
         }
