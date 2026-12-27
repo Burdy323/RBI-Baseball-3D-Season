@@ -9,10 +9,6 @@ Unlike a traditional ROM hack, which changes the cartridge to achieve a desired 
 
 Claude was used heavily in development. This is an unofficial fan project, so expect a bug here and there. **The cartridge file is not included.** You need your own copy of R.B.I. Baseball (USA), and the game does not start without it.
 
-**VIDEOS**
-
-My YouTube channel: https://www.youtube.com/@CatnipClipart
-
 **FEATURES**
 
 - Full seasons. Play 1986 or 1987 with all 26 major league teams, their real rosters and statistics and the real 162-game schedule, then the league championship series and the World Series.
