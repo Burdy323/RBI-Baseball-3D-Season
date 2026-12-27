@@ -1,0 +1,195 @@
+R.B.I. BASEBALL SEASON - CROWD SOUND: RECORDINGS AND VOICES
+
+The sounds of the stands in data\crowd.dat are cut, filtered, partly layered and compressed from the 26 free
+recordings below. Each one was identified by comparing its MD5 sum with the file list of the archive page named
+here (25 December 2026); the licence is the one that page states. No attribution is required by these licences;
+the sources are named anyway.
+
+ 1. AMBSprt_Baseball walla from high in stands_CS_USC
+    what:     baseball crowd heard from high in the stands
+    from:     SSE Library: AMBIENCE, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_AMBIENCE
+    file:     https://archive.org/download/SSE_Library_AMBIENCE/SPORT/AMBSprt_Baseball%20walla%20from%20high%20in%20stands_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 2. 2504140121
+    what:     football stadium in Naples at a goal
+    from:     Piazzale Vincenzo Tecchio, 60, 80125 Napoli NA, Italië - Napoli makes a goal., recorded by timmermans.noa, 2025-04-14, radio aporee
+    page:     https://archive.org/details/aporee_67254_77805
+    file:     https://archive.org/download/aporee_67254_77805/2504140121.flac
+    licence:  Public Domain Mark 1.0  https://creativecommons.org/publicdomain/mark/1.0/
+
+ 3. SPRTField_Big League baseball game crowd; 4 takes_CS_USC
+    what:     big league baseball crowd, four takes
+    from:     SSE Library: SPORTS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_SPORTS
+    file:     https://archive.org/download/SSE_Library_SPORTS/FIELD/SPRTField_Big%20League%20baseball%20game%20crowd%3B%204%20takes_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 4. CRWDReac_Crowd reactions; oohs; ahh; cheering; laughing;_CS_USC
+    what:     outdoor crowd: oohs, aahs, cheers, laughs, clapping
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/REACTION/CRWDReac_Crowd%20reactions%3B%20oohs%3B%20ahh%3B%20cheering%3B%20laughing%3B_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 5. CRWDCheer_Outdoor crowd reactions; cheering; very happy_CS_USC
+    what:     very happy outdoor crowd, short cheers
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/CHEERING/CRWDCheer_Outdoor%20crowd%20reactions%3B%20cheering%3B%20very%20happy_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 6. CRWDSprt_Football cheers; huge excited crowd responds_CS_USC
+    what:     huge football crowd answering a play
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/SPORT/CRWDSprt_Football%20cheers%3B%20huge%20excited%20crowd%20responds_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 7. CRWDMisc_Large walla at outdoor picnic event_CS_USC
+    what:     people talking at an outdoor picnic
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/MISC/CRWDMisc_Large%20walla%20at%20outdoor%20picnic%20event_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 8. R07-08-Applause and Whistles
+    what:     applause and whistling
+    from:     Red Library: Crowds Applause, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Applause
+    file:     https://archive.org/download/Red_Library_Crowds_Applause/R07-08-Applause%20and%20Whistles.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+ 9. R07-17-Up Close Boos
+    what:     booing, close
+    from:     Red Library: Crowds Indoor 2, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Indoor_2
+    file:     https://archive.org/download/Red_Library_Crowds_Indoor_2/R07-17-Up%20Close%20Boos.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+10. AMBAmus_Carnival Ambiance; mainly voices; barkers_CS_USC
+    what:     carnival, voices and barkers
+    from:     SSE Library: AMBIENCE, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_AMBIENCE
+    file:     https://archive.org/download/SSE_Library_AMBIENCE/AMUSEMENT/AMBAmus_Carnival%20Ambiance%3B%20mainly%20voices%3B%20barkers_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+11. AMBAmus_large agitated crowd in tent before performance_CS_USC
+    what:     restless crowd before a show, hawkers
+    from:     SSE Library: AMBIENCE, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_AMBIENCE
+    file:     https://archive.org/download/SSE_Library_AMBIENCE/AMUSEMENT/AMBAmus_large%20agitated%20crowd%20in%20tent%20before%20performance_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+12. CRWDSprt_Unhappy baseball crowd_CS_USC
+    what:     unhappy baseball crowd
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/SPORT/CRWDSprt_Unhappy%20baseball%20crowd_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+13. AMBAmus-CROWD_Carnival crowd having fun_CS_USC
+    what:     cheerful carnival crowd
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/MISC/AMBAmus-CROWD_Carnival%20crowd%20having%20fun_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+14. R07-35-Men Exclaiming
+    what:     group of men: a long ooh
+    from:     Red Library: Crowds Men, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Men
+    file:     https://archive.org/download/Red_Library_Crowds_Men/R07-35-Men%20Exclaiming.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+15. CRWDSprt_Baseball crowd yells at umpire_CS_USC
+    what:     baseball crowd yelling at the umpire
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/SPORT/CRWDSprt_Baseball%20crowd%20yells%20at%20umpire_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+16. CRWDSprt_Baseball crowd yelling kill the umpire_CS_USC
+    what:     baseball crowd: kill the umpire
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/SPORT/CRWDSprt_Baseball%20crowd%20yelling%20kill%20the%20umpire_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+17. CRWDReac_Large group of men cheer clap and whistle;_CS_USC
+    what:     large group of men: cheering, clapping, whistling, booing
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/REACTION/CRWDReac_Large%20group%20of%20men%20cheer%20clap%20and%20whistle%3B_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+18. R27-20-Small Crowd Gasps
+    what:     small crowd gasps
+    from:     Red Library: Crowds Indoor 2, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Indoor_2
+    file:     https://archive.org/download/Red_Library_Crowds_Indoor_2/R27-20-Small%20Crowd%20Gasps.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+19. R17-30-Crowd Yell and Whistle
+    what:     crowd yelling and whistling
+    from:     Red Library: Crowds Indoor 2, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Indoor_2
+    file:     https://archive.org/download/Red_Library_Crowds_Indoor_2/R17-30-Crowd%20Yell%20and%20Whistle.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+20. R07-40-Whoops, Whistles, Laughter
+    what:     whoops, whistles, laughter
+    from:     Red Library: Crowds Indoor 2, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Indoor_2
+    file:     https://archive.org/download/Red_Library_Crowds_Indoor_2/R07-40-Whoops%2C%20Whistles%2C%20Laughter.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+21. CRWDChld_Kids react to baseball cheering disappointment_CS_USC
+    what:     children at a baseball game
+    from:     SSE Library: CROWDS, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/SSE_Library_CROWDS
+    file:     https://archive.org/download/SSE_Library_CROWDS/CHILDREN/CRWDChld_Kids%20react%20to%20baseball%20cheering%20disappointment_CS_USC.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+22. LeedsUnitedGameSR004BinauraleditedConverted
+    what:     football stadium in Leeds, last match of the season 2014/15
+    from:     Elland Road Stadium, Leeds, West Yorkshire, UK - Leeds United final match of the season, recorded by Alessandro Altavilla, 2015-05-02, radio aporee
+    page:     https://archive.org/details/aporee_31056_35699
+    file:     https://archive.org/download/aporee_31056_35699/LeedsUnitedGameSR004BinauraleditedConverted.flac
+    licence:  Public Domain Mark 1.0  https://creativecommons.org/publicdomain/mark/1.0/
+
+23. R07-10-Sparse Cheers and Burst
+    what:     sparse cheers, then a burst
+    from:     Red Library: Crowds Sports, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Sports
+    file:     https://archive.org/download/Red_Library_Crowds_Sports/R07-10-Sparse%20Cheers%20and%20Burst.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+24. R19-35-Golf Crowd Reacts to Good Shot
+    what:     golf crowd at a good shot
+    from:     Red Library: Crowds Sports, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Sports
+    file:     https://archive.org/download/Red_Library_Crowds_Sports/R19-35-Golf%20Crowd%20Reacts%20to%20Good%20Shot.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+25. AmbienteEstdiodaLuzBenficaVitoriadeSetubal
+    what:     football stadium in Lisbon, press tribune, a goal
+    from:     Estádio da Luz Benfica, Portugal - Stadium ambience Benfica - Vitória de Setubal, recorded by Carlos Felgueiras, 2014-05-04, radio aporee
+    page:     https://archive.org/details/aporee_22905_26605
+    file:     https://archive.org/download/aporee_22905_26605/AmbienteEstdiodaLuzBenficaVitoriadeSetubal.flac
+    licence:  Public Domain Mark 1.0  https://creativecommons.org/publicdomain/mark/1.0/
+
+26. R25-08-Crowd Reaction
+    what:     indoor crowd reaction, cries and ohs
+    from:     Red Library: Crowds Indoor 1, USC Sound Effect Archive (USC Cinema / Sunset Editorial Collection)
+    page:     https://archive.org/details/Red_Library_Crowds_Indoor_1
+    file:     https://archive.org/download/Red_Library_Crowds_Indoor_1/R25-08-Crowd%20Reaction.flac
+    licence:  CC0 1.0 Universal  https://creativecommons.org/publicdomain/zero/1.0/
+
+VENDORS (peanuts, hot dogs and so on, in data\crowd.dat) AND THE STADIUM ANNOUNCER (data\announcer.dat)
+
+Synthetic voices, not recordings of people. Spoken by the speech model Kokoro-82M v1.0 (hexgrad) with its
+built-in voices, some of them blended, and then tuned; no real person's voice was copied for this program.
+    model:    https://huggingface.co/hexgrad/Kokoro-82M
+    licence:  Apache License 2.0  https://www.apache.org/licenses/LICENSE-2.0

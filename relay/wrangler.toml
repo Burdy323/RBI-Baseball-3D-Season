@@ -1,0 +1,14 @@
+# Only for people who use Cloudflare's own tool ("npx wrangler deploy", or "npx wrangler dev" to try the relay on this PC). setup-relay.ps1 does not need this file.
+name = "rbi-relay"
+main = "worker.js"
+compatibility_date = "2026-04-07"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
