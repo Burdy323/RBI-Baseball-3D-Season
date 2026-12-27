@@ -165,6 +165,11 @@ you plug them in, also while the program runs.
   Game menu           Esc                           View
   Full screen         F11 or Alt+Enter
 
+Many NES controllers tell Windows that they are an Xbox controller. The title
+page therefore asks once which kind it is. On an NES controller A, B, Start
+and Select are what they say, and Start + Select opens the game menu. You can
+change the answer under CONTROLS: KIND OF CONTROLLER.
+
 Batting     Directions move the batter in the box. A swings: hold it for a
             full swing, let go early to check the swing or bunt.
 Running     B + the direction of the next base: advance.

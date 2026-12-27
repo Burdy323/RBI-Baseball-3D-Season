@@ -72,6 +72,8 @@ Every button can be changed under _Controls_, for the keyboard and for each cont
 | Game menu | Esc | | View |
 | Full screen | F11 or Alt+Enter | | |
 
+Many NES controllers tell Windows that they are an Xbox controller, so the title page asks once which kind it is. On an NES controller A, B, Start and Select are what they say, and Start + Select opens the game menu. You can change the answer under _Controls_, _Kind of controller_.
+
 - _Batting_ - Directions move the batter in the box. Hold A for a full swing, or let go early to check the swing or bunt.
 - _Running_ - B + the direction of the next base to advance, A + the direction of the base behind to go back. Right is 1st, Up is 2nd, Left is 3rd, Down is home.
 - _Pitching_ - Left/Right move on the mound. A throws, Up+A is slow, Down+A is fast. Left/Right while the ball is on its way curves it. B with runners on is a pick-off throw.

@@ -66,9 +66,21 @@ namespace RbiSeason.App
     /// <summary>Xbox-style pads (and anything that emulates one).</summary>
     sealed class XPad : Device
     {
-        static Native.XInputGetStateFn get; static bool tried; readonly int slot; int bits, wait;
+        static Native.XInputGetStateFn get; static bool tried; readonly int slot; int bits, wait; bool both;
         static readonly string[] Names = { "PAD UP", "PAD DOWN", "PAD LEFT", "PAD RIGHT", "MENU", "VIEW", "STICK CLICK", "R-STICK CLICK", "LB", "RB", "", "", "A", "B", "X", "Y", "LT", "RT", "STICK UP", "STICK DOWN", "STICK LEFT", "STICK RIGHT", "R-STICK UP", "R-STICK DOWN", "R-STICK LEFT", "R-STICK RIGHT" };
+        static readonly string[] NesNames = { "UP", "DOWN", "LEFT", "RIGHT", "START", "START + SELECT", "", "", "SELECT", "", "", "", "A", "B" };
         public XPad(int slot) { this.slot = slot; Key = "XINPUT" + (slot + 1); Name = "XBOX CONTROLLER " + (slot + 1); }
+        /// <summary>0 not known yet, 1 Xbox, 2 NES. Many NES pads and adapters tell Windows that they are an Xbox 360 pad, so nobody can see the difference: the player is asked once.</summary>
+        public int Kind { get; private set; } bool Nes { get { return Kind == 2; } }
+        /// <summary>An NES pad has its own name and its own bindings, kept apart from those of an Xbox pad in the same place.</summary>
+        public void Be(int kind, Settings s, int player) { Kind = kind; Key = (Nes ? "NESPAD" : "XINPUT") + (slot + 1); Name = (Nes ? "NES CONTROLLER " : "XBOX CONTROLLER ") + (slot + 1); Load(s, player); }
+        public int Slot { get { return slot; } }
+        /// <summary>An NES pad's A arrives as Xbox B and its B as Xbox A (they sit in the same places), Select as VIEW. Here A is A and B is B again, Select is LB (page up in the menus), and Start and Select together are the game menu.</summary>
+        int FromNes(int b)
+        {
+            int r = b & 15; if ((b & 1 << 13) != 0) r |= 1 << 12; if ((b & 1 << 12) != 0) r |= 1 << 13; bool st = (b & 16) != 0, se = (b & 32) != 0; if (st && se) both = true; else if (!st && !se) both = false;
+            if (st && se) r |= 32; else if (!both) { if (st) r |= 16; if (se) r |= 1 << 8; } return r;       // after the menu was called, letting go of one of the two first does nothing
+        }
         static bool Ready()
         {
             if (!tried) { tried = true; foreach (string n in new string[] { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll" }) { IntPtr m = Native.LoadLibrary(n); if (m == IntPtr.Zero) continue; IntPtr p = Native.GetProcAddress(m, "XInputGetState"); if (p == IntPtr.Zero) continue; get = (Native.XInputGetStateFn)Marshal.GetDelegateForFunctionPointer(p, typeof(Native.XInputGetStateFn)); break; } }
@@ -81,14 +93,14 @@ namespace RbiSeason.App
         public bool Poll()
         {   // empty slots are slow to query, so only look at them every couple of seconds
             if (!Connected && wait-- > 0) return false; Native.XState s; if (!Ready() || get(slot, out s) != 0) { bool was = Connected; Connected = false; bits = 0; wait = 110 + slot * 17; return was; }
-            int b = s.Buttons; if (s.LT > 60) b |= 1 << 16; if (s.RT > 60) b |= 1 << 17; b |= Stick(s.LX, s.LY, 18) | Stick(s.RX, s.RY, 22); bits = b; bool fresh = !Connected; Connected = true; return fresh;
+            int b = Nes ? FromNes(s.Buttons) : s.Buttons; if (s.LT > 60) b |= 1 << 16; if (s.RT > 60) b |= 1 << 17; b |= Stick(s.LX, s.LY, 18) | Stick(s.RX, s.RY, 22); bits = b; bool fresh = !Connected; Connected = true; return fresh;
         }
         static int Stick(int x, int y, int at) { double r = Math.Sqrt((double)x * x + (double)y * y); if (r < 13000) return 0; int b = 0; if (y > r * .42) b |= 1 << at; if (y < -r * .42) b |= 2 << at; if (x < -r * .42) b |= 4 << at; if (x > r * .42) b |= 8 << at; return b; }
-        public override int[,] Defaults() { return new int[,] { { 0, 18 }, { 1, 19 }, { 2, 20 }, { 3, 21 }, { 12, -1 }, { 14, 13 }, { 4, -1 }, { 8, -1 }, { 17, -1 }, { 15, -1 }, { 5, -1 } }; }
+        public override int[,] Defaults() { if (Nes) return new int[,] { { 0, -1 }, { 1, -1 }, { 2, -1 }, { 3, -1 }, { 12, -1 }, { 13, -1 }, { 4, -1 }, { 8, -1 }, { -1, -1 }, { -1, -1 }, { 5, -1 } }; return new int[,] { { 0, 18 }, { 1, 19 }, { 2, 20 }, { 3, 21 }, { 12, -1 }, { 14, 13 }, { 4, -1 }, { 8, -1 }, { 17, -1 }, { 15, -1 }, { 5, -1 } }; }
         public override bool Down(int c) { return Connected && c >= 0 && c < 26 && (bits >> c & 1) != 0; }
         public override HashSet<int> Snapshot() { HashSet<int> h = new HashSet<int>(); for (int i = 0; i < 26; i++) if (Down(i)) h.Add(i); return h; }
         public override int Newly(HashSet<int> b) { for (int i = 0; i < 26; i++) if (Down(i) && !b.Contains(i)) return i; return -1; }
-        public override string CodeName(int c) { return c >= 0 && c < Names.Length ? Names[c] : "?"; }
+        public override string CodeName(int c) { string[] n = Nes && c < NesNames.Length ? NesNames : Names; return c >= 0 && c < n.Length ? n[c] : "?"; }
     }
 
     /// <summary>Any other game controller Windows knows about: PlayStation, Switch, USB retro pads, arcade sticks.</summary>
@@ -138,7 +150,7 @@ namespace RbiSeason.App
         public int MouseX = -1, MouseY = -1, Wheel; public bool Click, RightClick, MouseMoved; public string Toast; public double ToastUntil; int scan; bool first = true;
         public Pad Script1, Script2; public Nav ScriptNav; public bool Scripted;            // used by the test driver
 
-        public Input(Settings s) { cfg = s; Key1 = new KeyboardHalf(Keys, false); Key2 = new KeyboardHalf(Keys, true); Key1.Load(s, 0); Key2.Load(s, 1); for (int i = 0; i < 4; i++) { Pads[i] = new XPad(i); Pads[i].Load(s, i == 1 ? 1 : 0); } FindJoysticks(); }
+        public Input(Settings s) { cfg = s; Key1 = new KeyboardHalf(Keys, false); Key2 = new KeyboardHalf(Keys, true); Key1.Load(s, 0); Key2.Load(s, 1); for (int i = 0; i < 4; i++) { Pads[i] = new XPad(i); Pads[i].Be(s.Int("padkind" + (i + 1), 0), s, i == 1 ? 1 : 0); } FindJoysticks(); }
         public double Now { get { return clock.Elapsed.TotalSeconds; } }
         public List<Device> All() { List<Device> l = new List<Device>(); l.Add(Key1); l.Add(Key2); foreach (XPad p in Pads) if (p.Connected) l.Add(p); foreach (Joystick j in Joys) if (j.Connected) l.Add(j); return l; }
         public bool AnyPad { get { foreach (XPad p in Pads) if (p.Connected) return true; foreach (Joystick j in Joys) if (j.Connected) return true; return false; } }
@@ -171,6 +183,8 @@ namespace RbiSeason.App
             foreach (RegistryKey root in new RegistryKey[] { Registry.CurrentUser, Registry.LocalMachine }) try { using (RegistryKey k = root.OpenSubKey(sub)) { string s = k == null ? null : k.GetValue("OEMName") as string; if (!string.IsNullOrEmpty(s)) return (s.Length > 34 ? s.Substring(0, 34) : s).ToUpperInvariant(); } } catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { }
             return "GAME CONTROLLER " + c.Mid.ToString("X4") + ":" + c.Pid.ToString("X4");
         }
+        /// <summary>The player has said what kind of controller this is (1 Xbox, 2 NES).</summary>
+        public void SetKind(XPad p, int kind) { if (p.Connected) p.Save(cfg); cfg.Set("padkind" + (p.Slot + 1), kind); p.Be(kind, cfg, p.Slot == 1 ? 1 : 0); cfg.Save(); Settle(); }
         void Say(string s) { Toast = s; ToastUntil = Now + 3.5; }
         public void SaveBindings() { Key1.Save(cfg); Key2.Save(cfg); foreach (XPad p in Pads) if (p.Connected) p.Save(cfg); foreach (Joystick j in Joys) j.Save(cfg); cfg.Save(); }
 

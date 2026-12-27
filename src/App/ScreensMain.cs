@@ -23,6 +23,7 @@ namespace RbiSeason.App
     sealed class Ask : Screen
     {
         readonly string title; readonly string[] text, options; readonly Action<int> done; int sel;
+        public bool Either;     // the back button takes the marked answer too: nobody knows yet which button of this controller is A
         public Ask(string title, string body, string[] options, Action<int> done) { this.title = title; text = body.Split('\n'); this.options = options; this.done = done; Overlay = true; }
         public override bool Keeps { get { return true; } }
         public override void Frame(Canvas c, bool active)
@@ -30,7 +31,7 @@ namespace RbiSeason.App
             int w = title.Length; foreach (string s in text) w = Math.Max(w, s.Length); foreach (string s in options) w = Math.Max(w, s.Length); float pw = Math.Max(200, w * 8 + 28), ph = 26 + text.Length * 11 + options.Length * 13 + 6, x = (float)Math.Floor(320 - pw / 2), y = (float)Math.Floor(180 - ph / 2);
             c.Rect(0, 0, 640, 360, 0xA0000000); c.Rect(x, y, pw, ph, Ink.Deep); c.Box(x, y, pw, ph, Ink.Gold); c.Text(title, x + 10, y + 8, Ink.Gold); float yy = y + 22; foreach (string s in text) { c.Text(s, x + 10, yy, Ink.Text); yy += 11; } yy += 4;
             if (active) sel = Move(sel, options.Length, true); int hit = -1; for (int i = 0; i < options.Length; i++) { if (c.Row(i, ref sel, x + 6, yy, pw - 12, 13) && active) hit = i; c.Text(options[i], x + 14, yy + 3, Ink.Text); yy += 13; }
-            if (!active) return; if (Nav.Ok) hit = sel; if (Back()) { A.Pop(); done(-1); return; } if (hit >= 0) { A.Snd.Ok(); A.Pop(); done(hit); }
+            if (!active) return; if (Nav.Ok || Either && Nav.Back) hit = sel; else if (Back()) { A.Pop(); done(-1); return; } if (hit >= 0) { A.Snd.Ok(); A.Pop(); done(hit); }
         }
     }
 
@@ -55,6 +56,7 @@ namespace RbiSeason.App
             for (int i = 0; i < items.Count; i++, y += 16) { if (c.Row(i, ref sel, 40, y, 192, 15) && active) hit = i; c.Text(items[i], 52, y + 4, i == sel ? Ink.White : Ink.Text); } if (which != "") { c.Rect(240, 139, which.Length * 8 + 14, 15, 0xC8080E26); c.Text(which, 247, 144, Ink.Gold); }
             Footer(c, "ok", "SELECT", "F11", "FULL SCREEN"); Updater u = A.Up; ReleaseList r = u.Found; string ver = u.State == Updater.Is.Fetching && r != null ? "FETCHING VERSION " + r.Number + ", " + u.Percent + "%" : u.State == Updater.Is.Ready ? "VERSION " + r.Number + " WILL BE INSTALLED AT THE NEXT START" : "VERSION " + Release.Number; c.TextR(ver, 630, 349, u.State == Updater.Is.Nothing ? Ink.Dim : Ink.Gold); if (!active) return;
             if (u.State == Updater.Is.Ready && !told) { told = true; A.Push(new Ask("A NEW VERSION IS HERE: " + r.Number, News(r) + "The program closes and opens again. Your seasons and settings stay.", new string[] { "INSTALL IT NOW", "LATER, AT THE NEXT START" }, delegate(int k) { if (k == 0) A.Restart(); })); return; }
+            foreach (XPad p in In.Pads) if (p.Connected && p.Kind == 0) { XPad q = p; A.Push(new Ask("WHICH KIND OF CONTROLLER IS THIS?", "Windows says: Xbox controller. Many NES controllers say that too.\nChoose with up and down, then press A or B.\nYou can change this later under CONTROLS.", new string[] { "AN XBOX CONTROLLER, OR ONE LIKE IT", "AN NES CONTROLLER" }, delegate(int k) { In.SetKind(q, k == 1 ? 2 : 1); }) { Either = true }); return; }
             if (Nav.Ok) hit = sel; if (hit < 0) return; A.Snd.Ok();
             switch (items[hit])
             {
@@ -172,14 +174,14 @@ namespace RbiSeason.App
             c.Panel(10, 30, 200, 192, "DEVICES"); for (int i = 0; i < all.Count; i++) { float y = 46 + i * 22; if (i == dev) c.Rect(12, y, 196, 21, Ink.Line); c.Text(Canvas.Cut(all[i].Name, 23), 18, y + 3, i == dev ? Ink.White : Ink.Text); c.Text(all[i].Player < 0 ? "OFF" : "PLAYER " + (all[i].Player + 1), 18, y + 12, Ink.Gold); if (active && !grabbing && c.Clicked(12, y, 196, 21)) { dev = i; A.Snd.Move(); } }
             if (pads == 0) { c.Text("Plug one in and it will", 18, 150, Ink.Dim); c.Text("show up here. Xbox,", 18, 161, Ink.Dim); c.Text("PlayStation, Switch and", 18, 172, Ink.Dim); c.Text("USB pads all work.", 18, 183, Ink.Dim); }
             c.Panel(10, 228, 200, 110, "TEST"); HashSet<int> down = d.Snapshot(); c.Text(down.Count == 0 ? "Press any button." : "PRESSED:", 18, 246, Ink.Dim); int row = 0; foreach (int k in down) { if (row < 7) c.Text(Canvas.Cut(d.CodeName(k), 23), 18, 258 + row * 11, Ink.Green); row++; }
-            c.Panel(216, 30, 414, 308, d.Name); int n = Device.Acts + 2; if (active && !grabbing) sel = Move(sel, n, true); int hit = -1;
+            c.Panel(216, 30, 414, 308, d.Name); XPad xp = d as XPad; int n = Device.Acts + (xp != null ? 3 : 2); if (active && !grabbing) sel = Move(sel, n, true); int hit = -1;
             int cur = grabbing ? grabRow : sel;       // the mouse must not move the row while a button is being caught
             for (int i = 0; i < Device.Acts; i++)
             {
                 float y = 47 + i * 20; if (c.Row(i, ref cur, 218, y, 410, 19) && active && !grabbing) hit = i; bool held = d.Held((Act)i); if (held) c.Rect(620, y + 5, 6, 9, Ink.Green); c.Text(What[i], 228, y + 6, held ? Ink.Green : Ink.Text);
                 bool g = grabbing && i == grabRow; c.TextR(g ? "PRESS A BUTTON... " + (int)Math.Ceiling(until - In.Now) : Canvas.Cut(d.BindText((Act)i), 24), 612, y + 6, g ? Ink.Gold : i == cur ? Ink.White : Ink.Dim);
             }
-            float y2 = 47 + Device.Acts * 20 + 4; if (c.Row(Device.Acts, ref cur, 218, y2, 410, 19) && active && !grabbing) hit = Device.Acts; c.Text("THIS DEVICE CONTROLS", 228, y2 + 6, Ink.Text); c.TextR(d.Player < 0 ? "NOBODY (OFF)" : "PLAYER " + (d.Player + 1), 612, y2 + 6, Ink.Gold); if (c.Row(Device.Acts + 1, ref cur, 218, y2 + 20, 410, 19) && active && !grabbing) hit = Device.Acts + 1; c.Text("RESET THIS DEVICE TO DEFAULTS", 228, y2 + 26, Ink.Text); if (!grabbing) sel = cur;
+            float y2 = 47 + Device.Acts * 20 + 4; if (c.Row(Device.Acts, ref cur, 218, y2, 410, 19) && active && !grabbing) hit = Device.Acts; c.Text("THIS DEVICE CONTROLS", 228, y2 + 6, Ink.Text); c.TextR(d.Player < 0 ? "NOBODY (OFF)" : "PLAYER " + (d.Player + 1), 612, y2 + 6, Ink.Gold); if (c.Row(Device.Acts + 1, ref cur, 218, y2 + 20, 410, 19) && active && !grabbing) hit = Device.Acts + 1; c.Text("RESET THIS DEVICE TO DEFAULTS", 228, y2 + 26, Ink.Text); if (xp != null) { if (c.Row(Device.Acts + 2, ref cur, 218, y2 + 40, 410, 19) && active && !grabbing) hit = Device.Acts + 2; c.Text("KIND OF CONTROLLER", 228, y2 + 46, Ink.Text); c.TextR(xp.Kind == 2 ? "NES" : "XBOX", 612, y2 + 46, Ink.Gold); } if (!grabbing) sel = cur;
             if (In.Now < msgUntil) c.TextC(msg, 423, 334, Ink.Gold);
             if (grabbing) Footer(c, "ESC", d == In.Key1 && grabRow == (int)Act.Menu ? "USE ESC" : "CANCEL"); else Footer(c, "ok", "REBIND", "alt2", "CLEAR", "page", "DEVICE", "back", "SAVE AND GO BACK"); if (!active) return;
             if (grabbing)
@@ -194,6 +196,7 @@ namespace RbiSeason.App
             dev = Page(dev, all.Count); if (Back()) { A.Pop(); return; } if (Nav.Ok) hit = sel;
             if (Nav.Alt2 && sel < Device.Acts) { d.Clear((Act)sel); d.Save(A.Cfg); A.Snd.Back(); }
             int turn = sel == Device.Acts ? (Nav.Right ? 1 : 0) - (Nav.Left ? 1 : 0) : 0; if (hit == Device.Acts) turn = 1; if (turn != 0) { d.Player = (d.Player + 1 + turn + 3) % 3 - 1; d.Save(A.Cfg); A.Snd.Move(); }
+            if (xp != null && (hit == Device.Acts + 2 || sel == Device.Acts + 2 && (Nav.Left || Nav.Right))) { In.SetKind(xp, xp.Kind == 2 ? 1 : 2); A.Snd.Ok(); return; }
             if (hit == Device.Acts + 1) { d.Reset(); d.Save(A.Cfg); Device o = d == In.Key1 ? In.Key2 : d == In.Key2 ? (Device)In.Key1 : null; if (o != null) { foreach (int k in d.Bind) if (k >= 0) o.Drop(k); o.Save(A.Cfg); } A.Snd.Ok(); msg = "DEFAULTS RESTORED"; msgUntil = In.Now + 2; } if (hit >= 0 && hit < Device.Acts) { A.Snd.Ok(); grabbing = true; grabRow = hit; grab = d; until = In.Now + 6; before = d.Snapshot(); }
         }
     }
