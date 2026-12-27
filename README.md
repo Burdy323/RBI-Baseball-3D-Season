@@ -111,7 +111,9 @@ _A season with friends_
 - The league moves one week at a time. Play or simulate your games whenever you have time, then choose _Advance_. When everybody has advanced, the next week begins.
 - If somebody does not come, the league can continue without them for a week or hand their club to the computer.
 
-In the same house nothing has to be set up. Over the internet, one person sets up a small relay on a free Cloudflare account. It takes about ten minutes, and [relay/README.md](relay/README.md) explains every step. The others only need its address, under _Multiplayer_, _Connection_.
+Online play works right away, over the internet and in the same house. There is nothing to set up: the game comes with the address of my relay, a small server where the games find each other. Everybody shares it and it has a daily limit. If that is reached, online play over the internet pauses until midnight UTC, and shared seasons are not lost.
+
+If you would rather use a relay of your own, you can set one up on a free Cloudflare account in about ten minutes. [relay/README.md](relay/README.md) explains every step. Everybody you play with then enters its address under _Multiplayer_, _Connection_.
 
 Anybody who knows a code can join, so only give it to friends.
 
@@ -142,7 +144,7 @@ You can also change some of the looks yourself:
 
 **UPDATING**
 
-If your copy has a relay address, the game looks for a new version at the title page, downloads it and offers to install it. Your seasons, settings, buttons and cartridge file are not touched. Without a relay address there are no automatic updates. The version number is at the bottom of the title page.
+The game looks for a new version on the relay when the title page is open, downloads it and offers to install it. Your seasons, settings, buttons and cartridge file are not touched. If you switch to a relay of your own, you no longer get my updates automatically. The version number is at the bottom of the title page.
 
 **TROUBLESHOOTING**
 
